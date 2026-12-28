@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en-GB" data-theme="paper" data-calm="false">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>GCSE Quest</title>
+<meta name="description" content="A private, on-device GCSE options and revision planner.">
+<meta name="theme-color" content="#F8F7F3">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="GCSE Quest">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="brand">
+    <svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M12 2l8 3v7c0 5-3.5 8.3-8 10-4.5-1.7-8-5-8-10V5z M8 11l4-3 4 3-4 5z"/></svg>
+    <h1>GCSE Quest</h1>
+  </div>
+  <div class="toggles">
+    <button type="button" class="btn" id="theme" aria-pressed="false">Night Ink: off</button>
+    <button type="button" class="btn" id="calm" aria-pressed="false">Calm: off</button>
+  </div>
+</header>
+<div class="layout">
+  <nav id="tabs" aria-label="Sections"></nav>
+  <main id="main" tabindex="-1">
+    <noscript>GCSE Quest needs JavaScript switched on.</noscript>
+    <div id="view"></div>
+  </main>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="rankup" role="status" hidden></div>
+<div id="dialog" hidden></div>
+<div id="print-area" aria-hidden="true"></div>
+<script src="js/core.js"></script>
+<script src="js/pack.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GCSE Quest checks</title>
+<style>
+body{font:17px/1.5 system-ui,sans-serif;margin:0;padding:1rem;background:#fff;color:#111827;max-width:760px}
+h2{margin-top:1.5rem;font-size:1.15rem}
+li{list-style:none;padding:.5rem .75rem;margin:.3rem 0;border:2px solid;font-weight:600}
+ul{padding:0}
+.pass{color:#166534;background:#ecfdf3;border-color:#166534}
+.fail{color:#991b1b;background:#fef2f2;border-color:#991b1b}
+#summary{font-size:1.3rem;font-weight:800;padding:.75rem;border:3px solid}
+</style>
+</head>
+<body>
+<h1>GCSE Quest checks</h1>
+<p id="summary" role="status">Running...</p>
+<p>These checks use temporary memory only. Your saved progress is not read or changed.</p>
+<div id="out"></div>
+<script src="js/core.js"></script>
+<script src="js/pack.js"></script>
+<script>
+(function () {
+  var G = window.GQ, total = 0, failed = 0, list;
+  function group(name) {
+    var h = document.createElement('h2'); h.textContent = name;
+    list = document.createElement('ul');
+    document.getElementById('out').append(h, list);
+  }
+  function test(name, fn) {
+    var ok = false, why = '';
+    try { ok = fn() === true; } catch (e) { why = ' (' + e.message + ')'; }
+    total++; if (!ok) failed++;
+    var li = document.createElement('li');
+    li.className = ok ? 'pass' : 'fail';
+    li.textContent = (ok ? '✓ PASS: ' : '✗ FAIL: ') + name + why;
+    list.appendChild(li);
+  }
+  function fresh() { return G.freshProgress(); }
+  var D = '2027-10-10';
+
+  group('XP, ranks, streaks and Standby Passes');
+  test('Rank ladder starts at Rookie and reaches Elite', function () { return G.rankFor(0).name === 'Rookie' && G.rankFor(249).name === 'Rookie' && G.rankFor(250).name === 'Prospect' && G.rankFor(14000).name === 'Elite'; });
+  test('XP is added and a repeat action with the same key pays once', function () { var p = fresh(); G.award(p, 'sprint', 15, D); G.award(p, 'cards', 2, D, 'maths', 'k'); G.award(p, 'cards', 2, D, 'maths', 'k'); return p.xp === 17; });
+  test('Crossing a threshold reports a rank-up', function () { var p = fresh(); p.xp = 240; return G.award(p, 'sprint', 15, D).rankUp === 'Prospect'; });
+  test('Three days in a row is a streak of 3', function () { var p = fresh(); p.activeDays = ['2027-10-08', '2027-10-09', D]; return G.streak(p, D) === 3; });
+  test('Today not yet studied does not break the streak', function () { var p = fresh(); p.activeDays = ['2027-10-08', '2027-10-09']; return G.streak(p, D) === 2; });
+  test('A missed day with no pass resets the streak', function () { var p = fresh(); p.activeDays = ['2027-10-07', '2027-10-08']; return G.streak(p, D) === 0; });
+  test('A Standby Pass keeps the streak without adding a day', function () { var p = fresh(); p.activeDays = ['2027-10-07', '2027-10-08']; var c = G.autoCover(p, D); return c.length === 1 && G.streak(p, D) === 2; });
+  test('Only 2 passes a month', function () { var p = fresh(); return G.usePass(p, '2027-10-01') && G.usePass(p, '2027-10-02') && !G.usePass(p, '2027-10-03') && G.passesLeft(p, D) === 0; });
+  test('Passes renew in a new month', function () { var p = fresh(); p.passDays = ['2027-10-01', '2027-10-02']; return G.passesLeft(p, '2027-11-01') === 2; });
+  test('Passes are not wasted on a gap too long to cover', function () { var p = fresh(); p.activeDays = ['2027-10-01']; return G.autoCover(p, D).length === 0 && p.passDays.length === 0; });
+  test('A gap across two months uses each month\'s passes', function () { var p = fresh(); p.activeDays = ['2027-10-29']; return G.autoCover(p, '2027-11-03').length === 4; });
+  test('Dates count correctly across a leap day', function () { return G.daysBetween('2028-02-28', '2028-03-01') === 2; });
+
+  group('Leitner scheduling');
+  test('A new card answered correctly moves to box 2, due in 2 days', function () { var r = G.review(null, true, D); return r.box === 2 && r.due === '2027-10-12'; });
+  test('Boxes follow 1, 2, 4, 7, 14 days and stop at box 5', function () { var r = G.review({ box: 4 }, true, D); var r2 = G.review({ box: 5 }, true, D); return r.box === 5 && r.due === '2027-10-24' && r2.box === 5; });
+  test('A wrong answer returns to box 1, due tomorrow', function () { var r = G.review({ box: 4 }, false, D); return r.box === 1 && r.due === '2027-10-11'; });
+  test('New and overdue cards are due, future cards are not', function () { return G.isDue(undefined, D) && G.isDue({ due: '2027-10-09' }, D) && !G.isDue({ due: '2027-10-11' }, D); });
+
+  group('Safe curriculum updates never wipe progress');
+  function richProgress() {
+    var p = fresh(); G.award(p, 'sprint', 500, D, 'maths'); p.rag = { 'maths:t1': 'g' }; p.sched = { 'maths-c1': { box: 3, due: D, last: D } };
+    p.errors = [{ id: 'e1', date: D, subject: 'maths', what: 'x', cause: 'Careless slip', rule: 'check', fixed: true }]; p.settings.theme = 'ink'; return p;
+  }
+  var sample = JSON.stringify({ type: 'gcse-quest-curriculum', formatVersion: 1, label: 'Test', xp: 0, rag: {}, subjects: [{ id: 'maths', board: 'AQA', specCode: '8300', xp: 0, topics: [{ id: 't1', name: 'Renamed' }, { id: 'new-1', name: 'New topic', tip: 'tip' }] }], changelog: ['test'] });
+  test('A good update is accepted and previewed before applying', function () { var v = G.validateUpdate(sample); var lines = G.previewUpdate(window.GQPack.subjects, G.freshPack(), v.update); return v.ok && lines.length >= 4; });
+  test('Applying it leaves XP, streak, RAG, cards, errors and theme identical', function () {
+    var s = G.createStore(G.memoryStorage()), p = richProgress(); s.saveProgress(p); s.savePack(G.freshPack());
+    var before = JSON.stringify(s.loadProgress());
+    s.savePack(G.applyUpdate(s.loadPack(), G.validateUpdate(sample).update, D));
+    return JSON.stringify(s.loadProgress()) === before;
+  });
+  test('Topics are renamed and added, none are deleted', function () {
+    var k = G.applyUpdate(G.freshPack(), G.validateUpdate(sample).update, D);
+    var m = G.mergeSubject(window.GQPack.subjects.maths, k.subjects.maths);
+    return m.topics.length === 7 && m.topics[0].name === 'Renamed' && m.topics[0].tip.length > 0 && m.board === 'AQA' && k.changelog.length === 1;
+  });
+  test('Invalid JSON is rejected', function () { return !G.validateUpdate('{oops').ok; });
+  test('A wrong file type is rejected', function () { return !G.validateUpdate('{"type":"other"}').ok; });
+  test('A broken question is rejected', function () { return !G.validateUpdate({ type: 'gcse-quest-curriculum', formatVersion: 1, subjects: [{ id: 'maths', questions: [{ id: 'q', q: 'x', options: ['a', 'b'], answer: 5 }] }] }).ok; });
+  test('Unsafe subject ids are rejected', function () { return !G.validateUpdate('{"type":"gcse-quest-curriculum","formatVersion":1,"subjects":[{"id":"__proto__"}]}').ok; });
+
+  group('Backup and restore');
+  test('A backup restores to the same progress', function () { var p = richProgress(); var r = G.parseBackup(G.makeBackup(p, G.freshPack(), D)); return r.ok && r.progress.xp === p.xp && r.progress.rag['maths:t1'] === 'g' && r.progress.errors.length === 1 && r.progress.sched['maths-c1'].box === 3 && r.progress.settings.theme === 'ink'; });
+  test('A damaged file is rejected', function () { return !G.parseBackup('{"type":"gcse-quest-backup","formatVersion":1,"progress":{}}').ok && !G.parseBackup('nonsense').ok; });
+  test('A curriculum file cannot be restored as a backup', function () { return !G.parseBackup(sample).ok; });
+
+  group('Boss Chapter scoring');
+  var qs = window.GQPack.subjects.maths.questions.slice(0, 5);
+  var right = qs.map(function (q) { return q.answer; });
+  test('5 out of 5 scores 100% and earns the star', function () { var r = G.scoreMatch(qs, right); return r.pct === 100 && r.star; });
+  test('4 out of 5 is exactly 80% and earns the star', function () { var a = right.slice(); a[0] = (a[0] + 1) % 4; var r = G.scoreMatch(qs, a); return r.pct === 80 && r.star && r.missed.length === 1; });
+  test('3 out of 5 does not earn the star', function () { var a = right.slice(); a[0] = (a[0] + 1) % 4; a[1] = (a[1] + 1) % 4; return !G.scoreMatch(qs, a).star; });
+  test('Fewer than 5 questions cannot earn the star', function () { return !G.scoreMatch(qs.slice(0, 4), right.slice(0, 4)).star; });
+  test('Every starter question is complete with a valid answer', function () { return Object.keys(window.GQPack.subjects).every(function (k) { return window.GQPack.subjects[k].questions.every(function (q) { return G.cleanQuestion(q) !== null; }); }); });
+
+  group('Theme and Calm Mode persistence');
+  test('Night Ink and Calm Mode survive a reload', function () { var mem = G.memoryStorage(), p = fresh(); p.settings.theme = 'ink'; p.settings.calm = true; G.createStore(mem).saveProgress(p); var q = G.createStore(mem).loadProgress(); return q.settings.theme === 'ink' && q.settings.calm === true; });
+  test('Changing theme leaves XP and RAG untouched', function () { var p = richProgress(), x = p.xp, r = JSON.stringify(p.rag); p.settings.theme = 'paper'; p.settings.calm = true; var mem = G.memoryStorage(); G.createStore(mem).saveProgress(p); var q = G.createStore(mem).loadProgress(); return q.xp === x && JSON.stringify(q.rag) === r; });
+
+  var s = document.getElementById('summary');
+  s.className = failed ? 'fail' : 'pass';
+  s.textContent = failed ? failed + ' of ' + total + ' checks FAILED' : 'All ' + total + ' checks passed';
+  document.title = s.textContent;
+})();
+</script>
+</body>
+</html>
