@@ -94,6 +94,7 @@ table{border-collapse:collapse;width:100%}th,td{border:1px solid var(--line);pad
 figure{margin:0 0 1rem}
 .preview{margin-top:1rem}.preview svg{width:100%;max-width:420px;height:auto;border:2px solid var(--line)}
 .pre{white-space:pre-wrap}
+.question{border-bottom:1px solid var(--line);margin-bottom:1rem}
 summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:pointer}
 .tip{border-color:var(--accent)}
 #toast{position:fixed;left:50%;bottom:calc(1rem + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:.7rem 1rem;font-weight:700;width:max-content;max-width:90vw;z-index:20;visibility:hidden}

@@ -21,7 +21,7 @@
   /* ---------- defaults ---------- */
   function freshProgress() {
     return {
-      version: 1, demo: false, xp: 0, events: [], activeDays: [], passDays: [], stars: {}, awarded: {},
+      version: 1, lessons: {}, demo: false, xp: 0, events: [], activeDays: [], passDays: [], stars: {}, awarded: {},
       rag: {}, sched: {}, customCards: [], customQuestions: [], errors: [], mocks: [], blurts: [],
       passions: ['Sketching and illustration', 'Storytelling', 'Design', 'Creative tech'],
       rewards: [
@@ -107,6 +107,7 @@
     ['activeDays', 'passDays'].forEach(function (k) { p[k] = list(src[k], function (d) { return isDate(d) ? d : null; }); });
     p.stars = map(src.stars, function (d) { return isDate(d) ? d : null; });
     p.awarded = map(src.awarded, function (d) { return isDate(d) ? d : null; });
+    p.lessons = map(src.lessons, function (d) { return isDate(d) ? d : null; });
     p.rag = map(src.rag, function (v) { return v === 'r' || v === 'a' || v === 'g' ? v : null; });
     p.sched = map(src.sched, function (s) {
       return isObj(s) && isDate(s.due) ? { box: Math.min(5, Math.max(1, Math.round(num(s.box, 1)))), due: s.due, last: isDate(s.last) ? s.last : '' } : null;

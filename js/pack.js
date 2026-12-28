@@ -158,6 +158,20 @@
   subjects['combined-science'].cards = [].concat(subjects.biology.cards, subjects.chemistry.cards, subjects.physics.cards)
     .map(function (c, i) { return Object.assign({}, c, { id: 'combined-science-c' + (i + 1), subject: 'combined-science' }); });
 
+  /* School-neutral defaults for this family's boards. Change them in each hub. */
+  function spec(id, board, code) { subjects[id].board = board; subjects[id].specCode = code; subjects[id].versionLabel = 'Board set 28 Dec 2026'; }
+  spec('maths', 'AQA', '8300');
+  spec('combined-science', 'AQA', '8464');
+  spec('english-language', 'Eduqas', 'C700');
+  spec('english-literature', 'Eduqas', 'C720');
+  spec('history', 'AQA', '8145');
+  spec('rs', 'OCR', 'J625');
+
+  /* RAG checklists that follow the exam papers. New ids, so old ratings never move onto a different topic. */
+  function paperTopics(id, prefix, rows) { subjects[id].topics = rows.map(function (t, i) { var p = t.split('|'); return { id: prefix + (i + 1), name: p[0], tip: p[1] }; }); }
+  paperTopics('history', 'h', ['Germany 1890 to 1945|Link causes to consequences with dates.', 'Conflict and tension in Asia 1950 to 1975|Weigh the roles of states and individuals.', 'Health and the people c1000 to today|Show how factors work together.', 'Elizabethan England 1568 to 1603|Judge problems and responses with precise evidence.', 'Historic environment site for your exam year|Check which site applies.', 'Sources and interpretations|Use content and provenance for the stated enquiry.']);
+  paperTopics('rs', 'r', ['Christianity beliefs and teachings|Show different Christian views.', 'Christianity practices|Link practice to belief.', 'Islam beliefs and teachings|Distinguish Sunni and Shi\'a where it matters.', 'Islam practices|Explain meaning as well as actions.', 'Relationships and families|Argue both sides with sources.', 'The existence of God|Test each argument.', 'Religion, peace and conflict|Apply teachings to cases.', 'Religious and non-religious dialogue|Reach a supported judgement.']);
+
   /* Built-in update notes, checked 28 December 2026 */
   var sheets = { text: 'Formulae and equation sheets are confirmed for exams from 2028 for the life of the current specifications.', url: 'https://www.gov.uk/government/consultations/proposed-changes-to-the-assessment-of-mathematics-physics-and-combined-science-gcses/outcome/decisions-proposed-changes-to-the-assessment-of-mathematics-physics-and-combined-science-gcses' };
   ['maths', 'physics', 'combined-science'].forEach(function (id) { subjects[id].notes = [sheets]; });
@@ -166,5 +180,5 @@
     subjects[id].notes = [{ text: 'Reformed GCSE: defined vocabulary list, dictation in Listening and reading aloud in Speaking. Check your own board for details.', url: 'https://www.gov.uk/government/publications/gcse-french-german-and-spanish-subject-content' }];
   });
 
-  root.GQPack = { subjects: subjects, LINKS: LINKS, core: ['english-language', 'english-literature', 'maths'], science: { combined: ['combined-science'], triple: ['biology', 'chemistry', 'physics'] }, checked: '2026-12-28' };
+  root.GQPack = { subjects: subjects, LINKS: LINKS, core: ['english-language', 'english-literature', 'maths'], chosen: ['history', 'rs'], science: { combined: ['combined-science'], triple: ['biology', 'chemistry', 'physics'] }, checked: '2026-12-28' };
 })(typeof window !== 'undefined' ? window : globalThis);

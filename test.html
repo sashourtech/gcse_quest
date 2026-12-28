@@ -21,6 +21,12 @@ ul{padding:0}
 <div id="out"></div>
 <script src="js/core.js"></script>
 <script src="js/pack.js"></script>
+<script src="js/lessons.js"></script>
+<script src="js/courses.js"></script>
+<script src="js/course-history.js"></script>
+<script src="js/course-rs.js"></script>
+<script src="js/course-science.js"></script>
+<script src="js/course-english.js"></script>
 <script>
 (function () {
   var G = window.GQ, total = 0, failed = 0, list;
@@ -66,7 +72,7 @@ ul{padding:0}
     var p = fresh(); G.award(p, 'sprint', 500, D, 'maths'); p.rag = { 'maths:t1': 'g' }; p.sched = { 'maths-c1': { box: 3, due: D, last: D } };
     p.errors = [{ id: 'e1', date: D, subject: 'maths', what: 'x', cause: 'Careless slip', rule: 'check', fixed: true }]; p.settings.theme = 'ink'; return p;
   }
-  var sample = JSON.stringify({ type: 'gcse-quest-curriculum', formatVersion: 1, label: 'Test', xp: 0, rag: {}, subjects: [{ id: 'maths', board: 'AQA', specCode: '8300', xp: 0, topics: [{ id: 't1', name: 'Renamed' }, { id: 'new-1', name: 'New topic', tip: 'tip' }] }], changelog: ['test'] });
+  var sample = JSON.stringify({ type: 'gcse-quest-curriculum', formatVersion: 1, label: 'Test', xp: 0, rag: {}, subjects: [{ id: 'maths', board: 'Edexcel', specCode: '1MA1', xp: 0, topics: [{ id: 't1', name: 'Renamed' }, { id: 'new-1', name: 'New topic', tip: 'tip' }] }], changelog: ['test'] });
   test('A good update is accepted and previewed before applying', function () { var v = G.validateUpdate(sample); var lines = G.previewUpdate(window.GQPack.subjects, G.freshPack(), v.update); return v.ok && lines.length >= 4; });
   test('Applying it leaves XP, streak, RAG, cards, errors and theme identical', function () {
     var s = G.createStore(G.memoryStorage()), p = richProgress(); s.saveProgress(p); s.savePack(G.freshPack());
@@ -77,7 +83,7 @@ ul{padding:0}
   test('Topics are renamed and added, none are deleted', function () {
     var k = G.applyUpdate(G.freshPack(), G.validateUpdate(sample).update, D);
     var m = G.mergeSubject(window.GQPack.subjects.maths, k.subjects.maths);
-    return m.topics.length === 7 && m.topics[0].name === 'Renamed' && m.topics[0].tip.length > 0 && m.board === 'AQA' && k.changelog.length === 1;
+    return m.topics.length === 7 && m.topics[0].name === 'Renamed' && m.topics[0].tip.length > 0 && m.board === 'Edexcel' && k.changelog.length === 1;
   });
   test('Invalid JSON is rejected', function () { return !G.validateUpdate('{oops').ok; });
   test('A wrong file type is rejected', function () { return !G.validateUpdate('{"type":"other"}').ok; });
@@ -101,6 +107,14 @@ ul{padding:0}
   group('Theme and Calm Mode persistence');
   test('Night Ink and Calm Mode survive a reload', function () { var mem = G.memoryStorage(), p = fresh(); p.settings.theme = 'ink'; p.settings.calm = true; G.createStore(mem).saveProgress(p); var q = G.createStore(mem).loadProgress(); return q.settings.theme === 'ink' && q.settings.calm === true; });
   test('Changing theme leaves XP and RAG untouched', function () { var p = richProgress(), x = p.xp, r = JSON.stringify(p.rag); p.settings.theme = 'paper'; p.settings.calm = true; var mem = G.memoryStorage(); G.createStore(mem).saveProgress(p); var q = G.createStore(mem).loadProgress(); return q.xp === x && JSON.stringify(q.rag) === r; });
+
+  group('Lessons');
+  var lessons = window.GQLessons.maths.reduce(function (a, u) { return a.concat(u.lessons); }, []);
+  test('Every lesson has points, an example, flashcards and 3 valid questions', function () { return lessons.length >= 25 && lessons.every(function (l) { return l.points.length >= 3 && l.example.steps.length >= 2 && l.cards.length >= 3 && l.questions.length === 3 && l.questions.every(function (q) { return G.cleanQuestion(q) !== null && new Set(q.options).size === q.options.length; }); }); });
+  test('Lesson, card and question ids are all different', function () { var ids = []; lessons.forEach(function (l) { ids.push(l.id); l.cards.concat(l.questions).forEach(function (x) { ids.push(x.id); }); }); return new Set(ids).size === ids.length; });
+  test('All six core courses are complete with unique ids', function () { var ids = [], ok = ['maths', 'history', 'rs', 'combined-science', 'english-language', 'english-literature'].every(function (s) { return window.GQLessons[s].every(function (u) { return u.lessons.every(function (l) { ids.push(l.id); l.cards.concat(l.questions).forEach(function (x) { ids.push(x.id); }); return l.points.length >= 3 && !!l.example.q && l.example.steps.length >= 2 && l.cards.length >= 3 && l.cards.every(function (c) { return c.front && c.back; }) && l.questions.length === 3 && l.questions.every(function (q) { return G.cleanQuestion(q) !== null && new Set(q.options).size === q.options.length && !!q.why; }); }); }); }); return ok && new Set(ids).size === ids.length; });
+  test('Finished lessons are kept in a backup', function () { var p = fresh(); p.lessons['maths-linear'] = D; var r = G.parseBackup(G.makeBackup(p, G.freshPack(), D)); return r.ok && r.progress.lessons['maths-linear'] === D; });
+  test('Older progress without lessons still loads', function () { var p = fresh(); delete p.lessons; p.xp = 40; var q = G.cleanProgress(p); return q.xp === 40 && Object.keys(q.lessons).length === 0; });
 
   var s = document.getElementById('summary');
   s.className = failed ? 'fail' : 'pass';

@@ -1,6 +1,6 @@
 /* Offline support: try the network, fall back to the saved copy. Raise VERSION when files change. */
-var VERSION = 'gcse-quest-v1';
-var FILES = ['./', './index.html', './css/styles.css', './js/core.js', './js/pack.js', './js/app.js', './manifest.webmanifest', './icons/apple-touch-icon.png', './icons/icon-192.png', './icons/icon-512.png'];
+var VERSION = 'gcse-quest-v3';
+var FILES = ['./', './index.html', './css/styles.css', './js/core.js', './js/pack.js', './js/lessons.js', './js/courses.js', './js/course-history.js', './js/course-rs.js', './js/course-science.js', './js/course-english.js', './js/app.js', './manifest.webmanifest', './icons/apple-touch-icon.png', './icons/icon-192.png', './icons/icon-512.png'];
 self.addEventListener('install', function (e) { e.waitUntil(caches.open(VERSION).then(function (c) { return c.addAll(FILES); }).then(function () { return self.skipWaiting(); })); });
 self.addEventListener('activate', function (e) { e.waitUntil(caches.keys().then(function (keys) { return Promise.all(keys.filter(function (k) { return k.indexOf('gcse-quest-') === 0 && k !== VERSION; }).map(function (k) { return caches.delete(k); })); }).then(function () { return self.clients.claim(); })); });
 self.addEventListener('fetch', function (e) {

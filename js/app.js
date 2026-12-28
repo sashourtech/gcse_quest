@@ -1,7 +1,7 @@
 /* GCSE Quest screens. All text is placed with textContent, never as raw HTML. */
 (function () {
   'use strict';
-  var G = window.GQ, PK = window.GQPack;
+  var G = window.GQ, PK = window.GQPack, LS = window.GQLessons, lessonId = null, picked = {};
   var view, store, P, pack, memoryOnly = false;
   var tab = 'home', subjectId = null, tool = 'checklist';
   var timer = null, match = null, cardFlip = false, pending = null;
@@ -110,14 +110,16 @@
     return ids;
   }
   function myIds() {
-    var ids = PK.core.concat(PK.science[P.options.science]);
+    var ids = PK.core.concat(PK.science[P.options.science], PK.chosen);
     P.options.shortlist.forEach(function (i) { if (ids.indexOf(i) === -1 && subject(i)) ids.push(i); });
     return ids;
   }
   function topics(id) { return subject(id).topics.filter(function (t) { return !t.retired; }); }
-  function cardsFor(id) { return subject(id).cards.concat(P.customCards.filter(function (c) { return c.subject === id; })); }
+  function lessonList(id) { return (LS[id] || []).reduce(function (a, u) { return a.concat(u.lessons); }, []); }
+  function learned(id) { return lessonList(id).filter(function (l) { return P.lessons[l.id]; }); }
+  function cardsFor(id) { return subject(id).cards.concat(learned(id).reduce(function (a, l) { return a.concat(l.cards); }, []), P.customCards.filter(function (c) { return c.subject === id; })); }
   function dueCards(id) { return cardsFor(id).filter(function (c) { return G.isDue(P.sched[c.id], today()); }); }
-  function questionsFor(id) { return subject(id).questions.concat(P.customQuestions.filter(function (c) { return c.subject === id; })); }
+  function questionsFor(id) { return subject(id).questions.concat(learned(id).reduce(function (a, l) { return a.concat(l.questions); }, []), P.customQuestions.filter(function (c) { return c.subject === id; })); }
   function redTopics() {
     var out = [];
     myIds().forEach(function (id) { topics(id).forEach(function (t) { if (P.rag[id + ':' + t.id] === 'r') out.push({ id: id, topic: t, subject: subject(id).name }); }); });
@@ -138,7 +140,7 @@
   }
   function ms(id) { var m = P.milestones.filter(function (x) { return x.id === id; })[0]; return m ? m.date : null; }
   var PHASES = { options: 'Options Arc (choosing GCSEs)', training: 'Year 10 Training Arc (building the courses)', final: 'Final Exam Arc (Year 11 revision)' };
-  function go(t, sid, tl) { tab = t; if (sid !== undefined) subjectId = sid; if (tl) tool = tl; match = null; cardFlip = false; render(); window.scrollTo(0, 0); var m = document.getElementById('main'); if (m) m.focus({ preventScroll: true }); }
+  function go(t, sid, tl) { lessonId = null; picked = {}; tab = t; if (sid !== undefined) subjectId = sid; if (tl) tool = tl; match = null; cardFlip = false; render(); window.scrollTo(0, 0); var m = document.getElementById('main'); if (m) m.focus({ preventScroll: true }); }
 
   /* ---------- demo ---------- */
   function demoProgress() {
@@ -146,7 +148,7 @@
     p.demo = true;
     [6, 5, 4, 2, 1].forEach(function (n, i) { G.award(p, 'sprint', 60, G.addDays(t, -n), 'maths'); G.award(p, 'cards', 20, G.addDays(t, -n), i % 2 ? 'biology' : 'history'); });
     p.passDays = [G.addDays(t, -3)];
-    p.rag = { 'maths:t2': 'a', 'maths:t1': 'g', 'maths:t5': 'r', 'english-language:t2': 'a', 'history:t3': 'r' };
+    p.rag = { 'maths:t2': 'a', 'maths:t1': 'g', 'maths:t5': 'r', 'english-language:t2': 'a', 'history:h3': 'r' };
     p.errors = [{ id: 'e-demo', date: G.addDays(t, -2), subject: 'maths', what: 'Added the percentages instead of multiplying.', cause: 'Method or concept', rule: 'Write each change as a multiplier first.', fixed: false }];
     p.mocks = [{ id: 'm1', subject: 'maths', date: G.addDays(t, -40), grade: 5, target: 8 }, { id: 'm2', subject: 'maths', date: G.addDays(t, -5), grade: 6, target: 8 }];
     p.stars['first-sprint'] = G.addDays(t, -6);
@@ -268,14 +270,15 @@
   function options() {
     var O = P.options, t = today();
     var core = PK.core.concat(PK.science[O.science]);
-    var rest = allIds().filter(function (i) { return PK.core.indexOf(i) === -1 && ['combined-science', 'biology', 'chemistry', 'physics'].indexOf(i) === -1; });
+    var rest = allIds().filter(function (i) { return PK.core.indexOf(i) === -1 && PK.chosen.indexOf(i) === -1 && ['combined-science', 'biology', 'chemistry', 'physics'].indexOf(i) === -1; });
     var custom = input('text', '', { maxlength: 60 });
     return [
       banner('Options Arc', 'Choose your GCSE options'),
       panel('England context (checked 28 December 2026)', '',
         h('p', {}, 'The EBacc has been removed as a school performance measure from 2025 to 2026. A revised national curriculum is due to be taught from September 2028, and updated GCSEs from September 2029 and 2030. Pupils starting Year 10 in 2027 should be on current specifications, although boards can still amend them. Your school sets its own option rules.'),
         link('Government announcement on the timetable', 'https://www.gov.uk/government/news/new-curriculum-will-make-school-unmissable')),
-      panel('Core subjects', '', h('p', {}, 'Most pupils take these.'), h('ul', { class: 'chips' }, core.map(function (i) { return h('li', { class: 'badge' }, subject(i).name); })),
+      panel('Core subjects', '', h('p', {}, 'Most pupils take these. History and Religious Studies are already chosen.'), h('ul', { class: 'chips' }, core.map(function (i) { return h('li', { class: 'badge' }, subject(i).name); })),
+        h('p', {}, h('strong', {}, 'Chosen options:')), h('ul', { class: 'chips' }, PK.chosen.map(function (i) { return h('li', { class: 'badge' }, subject(i).name); })),
         field('Science route (your school decides what is offered)', select([['combined', 'Combined Science (2 GCSE grades)'], ['triple', 'Triple Science: Biology, Chemistry, Physics']], O.science, function (e) { update(function () { O.science = e.target.value; }); }))),
       panel('Passion-Link Matcher', '', h('p', {}, 'Score 1 (low) to 5 (high). The match is a conversation starter, not a verdict.'),
         h('div', { class: 'grid three' }, rest.map(function (id) {
@@ -325,7 +328,7 @@
     var mine = myIds(), others = allIds().filter(function (i) { return mine.indexOf(i) === -1; });
     function cover(id, n) {
       var sub = subject(id), ts = topics(id), green = ts.filter(function (t) { return P.rag[id + ':' + t.id] === 'g'; }).length;
-      return h('button', { type: 'button', class: 'cover', onclick: function () { go('study', id, 'checklist'); } },
+      return h('button', { type: 'button', class: 'cover', onclick: function () { go('study', id, LS[id] ? 'lessons' : 'checklist'); } },
         h('span', { class: 'strip dots', 'aria-hidden': 'true' }),
         h('span', { class: 'vol' }, 'VOL. ' + String(n + 1).padStart(2, '0') + ' · ' + sub.code),
         s('svg', { viewBox: '0 0 40 40', 'class': 'emblem', 'aria-hidden': 'true' }, s('path', { d: EMBLEMS[n % EMBLEMS.length], 'fill-rule': 'evenodd' })),
@@ -336,16 +339,18 @@
     return [banner('Study Studio', 'Subject Hubs: Grade 7 to 9'), h('div', { class: 'grid covers' }, mine.map(cover)),
       panel('Other subjects', '', h('div', { class: 'row' }, others.map(function (i) { return btn(subject(i).name, function () { go('study', i, 'checklist'); }); })))];
   }
-  var TOOLS = [['checklist', 'Spec checklist'], ['timer', 'Focus Timer'], ['cards', 'Flashcards'], ['match', 'Rival Match'], ['errors', 'Tactical Review'], ['mocks', 'Mocks vs Target'], ['quest', 'Creative Quest']];
+  var TOOLS = [['lessons', 'Lessons'], ['checklist', 'Spec checklist'], ['timer', 'Focus Timer'], ['cards', 'Flashcards'], ['match', 'Rival Match'], ['errors', 'Tactical Review'], ['mocks', 'Mocks vs Target'], ['quest', 'Creative Quest']];
   function study() {
     if (!subjectId || !subject(subjectId)) return hubs();
     var sub = subject(subjectId);
-    var body = { checklist: checklist, timer: timerView, cards: cardsView, match: matchView, errors: errorsView, mocks: mocksView, quest: questView }[tool](sub);
+    if (tool === 'lessons' && !LS[subjectId]) tool = 'checklist';
+    var body = { lessons: lessonsView, checklist: checklist, timer: timerView, cards: cardsView, match: matchView, errors: errorsView, mocks: mocksView, quest: questView }[tool](sub);
     return [btn('← All Subject Hubs', function () { go('study', null); }),
-      h('div', { class: 'title' }, h('div', { class: 'strip dots', 'aria-hidden': 'true' }), h('h2', {}, sub.name), h('p', { class: 'muted' }, [sub.board || 'Board not chosen', sub.specCode, sub.tier + ' tier'].filter(Boolean).join(' · '))),
-      h('nav', { class: 'subtabs', 'aria-label': 'Study tools' }, TOOLS.map(function (t) { return btn(t[1], function () { go('study', subjectId, t[0]); }, tool === t[0] ? 'primary' : '', { 'aria-current': tool === t[0] ? 'page' : null }); })),
+      h('div', { class: 'title' }, h('div', { class: 'strip dots', 'aria-hidden': 'true' }), h('h2', {}, sub.name), h('p', { class: 'muted' }, [sub.board || 'Board not chosen', sub.specCode, untiered(sub.id) ? '' : sub.tier + ' tier'].filter(Boolean).join(' · '))),
+      h('nav', { class: 'subtabs', 'aria-label': 'Study tools' }, TOOLS.filter(function (t) { return t[0] !== 'lessons' || LS[subjectId]; }).map(function (t) { return btn(t[1], function () { go('study', subjectId, t[0]); }, tool === t[0] ? 'primary' : '', { 'aria-current': tool === t[0] ? 'page' : null }); })),
       body];
   }
+  function untiered(id) { return ['english-language', 'english-literature', 'history', 'rs'].indexOf(id) > -1; }
   function setSpec(id, k, v) {
     update(function () { pack.subjects[id] = Object.assign({ id: id }, pack.subjects[id]); pack.subjects[id][k] = v; });
   }
@@ -357,7 +362,7 @@
       panel('My specification', '', h('div', { class: 'grid three' },
         field('Exam board', select([['', 'Not chosen'], 'AQA', 'Edexcel', 'OCR', 'Eduqas', 'Custom'], sub.board, function (e) { setSpec(sub.id, 'board', e.target.value); })),
         field('Specification code', input('text', sub.specCode, { maxlength: 30, onchange: function (e) { setSpec(sub.id, 'specCode', e.target.value); } })),
-        field('Tier', select(['Higher', 'Foundation'], sub.tier, function (e) { setSpec(sub.id, 'tier', e.target.value); }))),
+        untiered(sub.id) ? null : field('Tier', select(['Higher', 'Foundation'], sub.tier, function (e) { setSpec(sub.id, 'tier', e.target.value); }))),
         sub.tier === 'Foundation' ? h('p', { class: 'warn' }, 'In tiered subjects, Foundation tier is capped at grade 5. Speak to the teacher if you are aiming for 7 to 9.') : null),
       sub.notes.length ? panel('Update notes', 'note', sub.notes.map(function (n) { return h('p', {}, n.text + ' ', link('Official page', n.url)); })) : null,
       panel('RAG checklist', '', h('p', { class: 'muted' }, 'Starter outline, not the official specification. Red: cannot do yet. Amber: with help. Green: from memory, unaided.'),
@@ -378,6 +383,54 @@
           update(function () { var o = pack.subjects[sub.id] = Object.assign({ id: sub.id }, pack.subjects[sub.id]); o.links = (o.links || []).concat([{ label: lName.value.trim(), url: lUrl.value }]); });
         }))
     ];
+  }
+
+  /* ---------- lessons ---------- */
+  function openLesson(id) { lessonId = id; picked = {}; render(); window.scrollTo(0, 0); document.getElementById('main').focus({ preventScroll: true }); }
+  function lessonsView(sub) {
+    var all = lessonList(sub.id), l = all.filter(function (x) { return x.id === lessonId; })[0];
+    if (!l) {
+      var next = all.filter(function (x) { return !P.lessons[x.id]; })[0];
+      return [panel('Your course', '', h('p', {}, learned(sub.id).length + ' of ' + all.length + ' lessons done. Finishing a lesson adds its flashcards to your deck.'),
+        h('progress', { max: all.length, value: learned(sub.id).length, 'aria-label': 'Lessons done' }),
+        next ? btn('Continue: ' + next.title, function () { openLesson(next.id); }, 'primary') : h('p', {}, 'Every lesson is done. Keep your flashcards going.')),
+        LS[sub.id].map(function (u) {
+          return panel(u.stage + ' · ' + u.name, '', h('div', { class: 'row' }, u.lessons.map(function (x) {
+            return btn((P.lessons[x.id] ? '✓ ' : '') + x.title, function () { openLesson(x.id); });
+          })));
+        })];
+    }
+    var answered = l.questions.filter(function (q) { return picked[q.id] !== undefined; }).length, done = P.lessons[l.id];
+    return [btn('← All lessons', function () { openLesson(null); }),
+      panel(l.title, 'focus', h('h3', {}, 'Key points'), h('ul', {}, l.points.map(function (p) { return h('li', {}, p); })),
+        h('h3', {}, 'Worked example'), h('p', { class: 'big-text' }, l.example.q), h('ol', {}, l.example.steps.map(function (x) { return h('li', {}, x); }))),
+      panel('Quick check', 'focus', h('p', { class: 'muted' }, 'Cover the lesson and try these from memory.'), l.questions.map(function (q, n) {
+        var order = mix(q), choice = picked[q.id];
+        return h('div', { class: 'question' }, h('p', { class: 'big-text' }, (n + 1) + '. ' + q.q), h('div', { class: 'options' }, order.map(function (i) {
+          var mark = choice === undefined ? '' : i === q.answer ? '✓ ' : i === choice ? '✗ ' : '';
+          return btn(mark + q.options[i], function () { if (picked[q.id] === undefined) { picked[q.id] = i; render(); } }, '', { 'aria-pressed': String(choice === i) });
+        })), choice === undefined ? null : h('p', { role: 'status' }, (choice === q.answer ? 'Correct. ' : 'Not yet. ') + q.why));
+      }),
+      done ? h('p', { class: 'badge' }, 'Lesson done. ' + l.cards.length + ' flashcards are in your deck.')
+        : btn('Finish lesson and add flashcards (+15 XP)', function () {
+          update(function () {
+            P.lessons[l.id] = today(); gain('lesson', 15, sub.id, 'lesson:' + l.id);
+            l.questions.forEach(function (q) { if (picked[q.id] !== q.answer && !P.errors.some(function (e) { return e.what === q.q && !e.fixed; })) P.errors.push({ id: uid('e'), date: today(), subject: sub.id, what: q.q, cause: 'Not yet sorted', rule: '', fixed: false }); });
+          });
+          toast(l.cards.length + ' flashcards added.');
+        }, 'primary', { disabled: answered < l.questions.length }),
+      !done && answered < l.questions.length ? h('p', { class: 'muted' }, 'Answer all three to finish.') : null,
+      done ? btn('Open flashcards', function () { go('study', sub.id, 'cards'); }) : null)];
+  }
+  /* A steady shuffle for each visit, so answers do not move when the screen redraws. */
+  var orders = {};
+  function mix(q) {
+    if (!orders[q.id]) {
+      var o = q.options.map(function (_, i) { return i; });
+      for (var i = o.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), x = o[i]; o[i] = o[j]; o[j] = x; }
+      orders[q.id] = o;
+    }
+    return orders[q.id];
   }
 
   /* ---------- timer ---------- */
@@ -417,6 +470,7 @@
   /* ---------- flashcards ---------- */
   function cardsView(sub) {
     var due = dueCards(sub.id), all = cardsFor(sub.id), c = due[0];
+    var notes = area('', { rows: 5, maxlength: 6000 });
     var front = input('text', '', { maxlength: 400 }), back = area('', { maxlength: 600 });
     function rate(ok) {
       var t = today();
@@ -432,6 +486,13 @@
         cardFlip ? [h('hr'), h('p', { class: 'big-text' }, c.back), h('div', { class: 'row' }, btn('Got it', function () { rate(true); }, 'primary'), btn('Not yet', function () { rate(false); }))]
           : btn('Say your answer, then reveal', function () { cardFlip = true; render(); }, 'primary'))
         : h('p', {}, all.length ? 'All caught up. Come back when cards are due.' : 'No cards yet. Add your first one below.')),
+      panel('Make cards from my notes', '', h('p', {}, 'After a school lesson, type one card per line as: question | answer'),
+        field('My notes', notes), btn('Make cards', function () {
+          var made = notes.value.split('\n').map(function (line) { var i = line.indexOf('|'); return i < 0 ? null : [line.slice(0, i).trim(), line.slice(i + 1).trim()]; }).filter(function (x) { return x && x[0] && x[1]; });
+          if (!made.length) { toast('Use the form: question | answer'); return; }
+          update(function () { made.forEach(function (m) { P.customCards.push({ id: uid('card'), subject: sub.id, front: m[0].slice(0, 400), back: m[1].slice(0, 600) }); }); });
+          toast(made.length + (made.length === 1 ? ' card made.' : ' cards made.'));
+        })),
       panel('Add a card', '', field('Question', front), field('Answer', back), btn('Add card', function () {
         if (!front.value.trim() || !back.value.trim()) { toast('Fill in both sides.'); return; }
         update(function () { P.customCards.push({ id: uid('card'), subject: sub.id, front: front.value.trim(), back: back.value.trim() }); });
@@ -444,8 +505,8 @@
     if (match && match.subject !== sub.id) match = null;
     var out = [banner('Rival Match / Boss Chapter', sub.name)];
     if (!match) {
-      out.push(panel('Kick-off', '', h('p', {}, qs.length + ' original practice questions aimed at Grade 7+. Score 80% or more on at least 5 for a Merit Star. XP counts on the first match of each day.'),
-        qs.length ? btn('Start match', function () { match = { subject: sub.id, qs: qs.map(shuffled), picks: [], i: 0, result: null }; render(); }, 'primary') : h('p', {}, 'Add some questions below first.')));
+      out.push(panel('Kick-off', '', h('p', {}, qs.length + ' original practice questions available, up to 10 per match. Finished lessons add more. Score 80% or more on at least 5 for a Merit Star. XP counts on the first match of each day.'),
+        qs.length ? btn('Start match', function () { match = { subject: sub.id, qs: qs.slice().sort(function () { return Math.random() - 0.5; }).slice(0, 10).map(shuffled), picks: [], i: 0, result: null }; render(); }, 'primary') : h('p', {}, 'Add some questions below first.')));
       out.push(addQuestion(sub));
     } else if (!match.result) {
       var q = match.qs[match.i];
