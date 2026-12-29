@@ -77,21 +77,15 @@
     'Magnetism and space|4-6 describes fields. 7-9 applies the motor effect and red-shift.'
   ], ['Storyboard an energy transfer in 4 panels with a running energy budget.', 'Make a dossier card for one equation: meaning, units, when to use it.', 'From memory, draw a velocity-time graph story and annotate what the object does.']);
   add('art-design', 'Art and Design', 'ART', ['AO1 Develop ideas from sources|Move from copying an artist to explaining what you take and why.', 'AO2 Refine through experiments|Show choices between trials, not just more trials.', 'AO3 Record observations and insights|Annotate decisions, not descriptions.', 'AO4 Personal response|Make the final outcome clearly grow from the journey.', 'Externally set assignment|Plan backwards from the supervised time.'], ['Design a 6-panel process page: source, sketch, trial, mistake, fix, next step.', 'Make a dossier card for one artist: method, mood, what you would borrow.', 'Thumbnail three compositions from memory, then pick one and justify it.']);
-  add('dt-graphics', 'Graphics / Design and Technology', 'DTG', ['Materials and properties|Justify a material against the user need.', 'Design iteration|Show how testing changed the design.', 'Communication and drawing|Choose the drawing type that best shows the idea.', 'Manufacture and sustainability|Weigh trade-offs rather than listing them.', 'Non-exam project|Evidence decisions as you go.'], ['Storyboard a user problem and your fix in 4 panels.', 'Make a product dossier: user, function, material, flaw.', 'Draw an everyday object from memory in isometric view.']);
   add('history', 'History', 'HIS', ['Cause and consequence|Rank causes and show how they connect.', 'Change and continuity|Judge pace and extent with precise evidence.', 'Source utility|Use content, origin and purpose for a stated enquiry.', 'Interpretations|Explain why historians differ.', 'Chronology|Use dates to build the argument.'], ['Draw a 6-panel timeline showing a turning point.', 'Make a dossier card for a key figure or event.', 'From memory, draw a cause web and circle the most important link.']);
-  add('geography', 'Geography', 'GEO', ['Natural hazards|Compare responses using located examples.', 'Physical landscapes|Explain processes in sequence.', 'Urban issues|Weigh social, economic and environmental effects.', 'Resources|Judge sustainability for different groups.', 'Fieldwork and skills|Evaluate the method, not just the result.'], ['Draw a landform forming across 4 panels.', 'Make a case-study dossier: place, figures, causes, responses.', 'From memory, sketch and label a cross-section.']);
+  add('photography', 'Photography', 'PHO', ['Ideas and artists|Say what you take from a photographer and why.', 'Experiments with camera and editing|Show the choices between trials.', 'Recording and annotating|Explain decisions, not just what is in the picture.', 'Final personal response|Make it grow clearly from your journey.'], ['Plan a 4-shot sequence that tells a story without words.']);
   add('computer-science', 'Computer Science', 'CPS', ['Algorithms|Trace, then improve, and explain the efficiency.', 'Programming|Handle edge cases and test them.', 'Data representation|Explain why, not only how to convert.', 'Systems and networks|Apply to a given scenario.', 'Security, ethics and law|Weigh competing interests.'], ['Draw a sorting algorithm as a comic with one pass per panel.', 'Make a dossier card for a cyber threat and its defence.', 'From memory, draw a flowchart for a login check.']);
-  ['french|French|FRE', 'spanish|Spanish|SPA', 'german|German|GER'].forEach(function (s) {
+  ['french|French|FRE', 'spanish|Spanish|SPA'].forEach(function (s) {
     var p = s.split('|');
     add(p[0], p[1], p[2], ['Defined vocabulary list|Recall both ways and in sentences.', 'Grammar and tenses|Use varied tenses accurately and on purpose.', 'Listening and dictation|Link sounds to spellings.', 'Reading aloud and speaking|Develop answers with reasons.', 'Writing and translation|Check agreements and word order.'], ['Draw a 4-panel comic with one ' + p[1] + ' speech bubble per panel, from memory.', 'Make a dossier card for five words that sound alike.', 'Sketch a scene, then label it in ' + p[1] + ' without notes.']);
   });
-  add('music', 'Music', 'MUS', ['Listening and appraising|Use precise terms tied to what you hear.', 'Set works or areas of study|Compare features across pieces.', 'Performance|Practise hard bars slowly first.', 'Composition|Develop one idea rather than adding many.'], ['Draw the shape of a piece as 4 panels showing texture and dynamics.']);
-  add('drama', 'Drama', 'DRA', ['Devising|Justify choices by audience effect.', 'Set text|Stage a moment with voice, movement and space.', 'Live theatre evaluation|Judge how well a choice worked.', 'Performance|Refine from feedback.'], ['Storyboard blocking for a key scene in 6 panels.']);
   add('rs', 'Religious Studies', 'RST', ['Beliefs and teachings|Explain differences within a tradition.', 'Practices|Link practice to belief.', 'Ethical themes|Build a two-sided argument with a judgement.', 'Sources of authority|Apply them, do not only quote.'], ['Draw a debate as two characters you invent, one panel per argument.']);
   add('business', 'Business', 'BUS', ['Enterprise and planning|Apply to the business in the case.', 'Marketing|Link decisions to the target market.', 'Finance|Interpret figures, then judge.', 'Operations and people|Weigh short and long term.'], ['Make a dossier card for a made-up business: problem, data, decision.']);
-  add('pe', 'Physical Education', 'PHE', ['Anatomy and physiology|Apply to a named movement.', 'Movement analysis|Explain levers and planes in sport.', 'Training|Justify a method for a performer.', 'Psychology and health|Evaluate with an example.'], ['Draw a movement in 4 panels and label the muscles working.']);
-  add('media-film', 'Media / Film Studies', 'MED', ['Media language|Explain how a choice creates meaning.', 'Representation|Ask who benefits from the portrayal.', 'Audience and industry|Link to funding and reach.', 'Production work|Justify choices against the brief.'], ['Storyboard an opening sequence in 6 panels with shot types.']);
-  add('food', 'Food Preparation and Nutrition', 'FPN', ['Nutrition and health|Adapt a meal for a stated need.', 'Food science|Explain why a method changes texture.', 'Food safety|Apply to a kitchen scenario.', 'Practical and investigation|Record, compare and conclude.'], ['Draw a recipe as a 6-panel strip and label the science in each.']);
 
   /* Original applied practice questions: [question, options, answer index, why] */
   function qs(id, rows) {
@@ -158,6 +152,8 @@
   subjects['combined-science'].cards = [].concat(subjects.biology.cards, subjects.chemistry.cards, subjects.physics.cards)
     .map(function (c, i) { return Object.assign({}, c, { id: 'combined-science-c' + (i + 1), subject: 'combined-science' }); });
 
+  delete subjects.biology; delete subjects.chemistry; delete subjects.physics;
+
   /* School-neutral defaults for this family's boards. Change them in each hub. */
   function spec(id, board, code) { subjects[id].board = board; subjects[id].specCode = code; subjects[id].versionLabel = 'Board set 28 Dec 2026'; }
   spec('maths', 'AQA', '8300');
@@ -166,19 +162,25 @@
   spec('english-literature', 'Eduqas', 'C720');
   spec('history', 'AQA', '8145');
   spec('rs', 'OCR', 'J625');
+  spec('art-design', 'Eduqas', '');
+  spec('photography', 'Eduqas', '');
+  spec('computer-science', 'Edexcel', '');
+  spec('business', 'AQA', '8132');
+  spec('french', 'Edexcel', '');
+  spec('spanish', 'Edexcel', '');
 
-  /* RAG checklists that follow the exam papers. New ids, so old ratings never move onto a different topic. */
+    /* RAG checklists that follow the exam papers. New ids, so old ratings never move onto a different topic. */
   function paperTopics(id, prefix, rows) { subjects[id].topics = rows.map(function (t, i) { var p = t.split('|'); return { id: prefix + (i + 1), name: p[0], tip: p[1] }; }); }
   paperTopics('history', 'h', ['Germany 1890 to 1945|Link causes to consequences with dates.', 'Conflict and tension in Asia 1950 to 1975|Weigh the roles of states and individuals.', 'Health and the people c1000 to today|Show how factors work together.', 'Elizabethan England 1568 to 1603|Judge problems and responses with precise evidence.', 'Historic environment site for your exam year|Check which site applies.', 'Sources and interpretations|Use content and provenance for the stated enquiry.']);
   paperTopics('rs', 'r', ['Christianity beliefs and teachings|Show different Christian views.', 'Christianity practices|Link practice to belief.', 'Islam beliefs and teachings|Distinguish Sunni and Shi\'a where it matters.', 'Islam practices|Explain meaning as well as actions.', 'Relationships and families|Argue both sides with sources.', 'The existence of God|Test each argument.', 'Religion, peace and conflict|Apply teachings to cases.', 'Religious and non-religious dialogue|Reach a supported judgement.']);
 
   /* Built-in update notes, checked 28 December 2026 */
   var sheets = { text: 'Formulae and equation sheets are confirmed for exams from 2028 for the life of the current specifications.', url: 'https://www.gov.uk/government/consultations/proposed-changes-to-the-assessment-of-mathematics-physics-and-combined-science-gcses/outcome/decisions-proposed-changes-to-the-assessment-of-mathematics-physics-and-combined-science-gcses' };
-  ['maths', 'physics', 'combined-science'].forEach(function (id) { subjects[id].notes = [sheets]; });
-  subjects['art-design'].notes = [{ text: 'AQA 8201 to 8206: from summer 2027 Component 1 needs a minimum of one sustained project. Further work is optional and still marked. AO1 to AO4 are 25% each.', url: 'https://www.aqa.org.uk/news/gcse-art-design-specification-updates-for-2027' }];
-  ['french', 'spanish', 'german'].forEach(function (id) {
+  ['maths', 'combined-science'].forEach(function (id) { subjects[id].notes = [sheets]; });
+  subjects['art-design'].notes = [{ text: 'Your school uses Eduqas: a portfolio worth 60% and an externally set assignment worth 40%, released on 2 January in Year 11, with 10 hours of supervised time.', url: 'https://www.eduqas.co.uk/' }];
+  ['french', 'spanish'].forEach(function (id) {
     subjects[id].notes = [{ text: 'Reformed GCSE: defined vocabulary list, dictation in Listening and reading aloud in Speaking. Check your own board for details.', url: 'https://www.gov.uk/government/publications/gcse-french-german-and-spanish-subject-content' }];
   });
 
-  root.GQPack = { subjects: subjects, LINKS: LINKS, core: ['english-language', 'english-literature', 'maths'], chosen: ['history', 'rs'], science: { combined: ['combined-science'], triple: ['biology', 'chemistry', 'physics'] }, checked: '2026-12-28' };
+  root.GQPack = { subjects: subjects, LINKS: LINKS, core: ['english-language', 'english-literature', 'maths'], chosen: ['history', 'rs'], science: { combined: ['combined-science'] }, checked: '2026-12-29' };
 })(typeof window !== 'undefined' ? window : globalThis);

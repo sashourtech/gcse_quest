@@ -25,6 +25,17 @@ Upload the whole folder, keeping its structure, to any static HTTPS host (for ex
 A new web address starts with empty storage, so export a backup from the old one and restore it on the new one.
 If you change any file, raise the version name at the top of `sw.js`.
 
+## Study tools in each subject
+
+- **Lessons**: short notes, a worked example, flashcards and quiz questions.
+- **Mixed Review**: jumbled questions from finished lessons, with a "How sure are you?" check.
+- **Skills Gym** (Maths and Science): calculation questions with new numbers each time.
+- **Exam Practice**: written questions with marking points for self-marking.
+- **Explore**: links to outside websites, and the likely Year 10 to 11 topic order.
+
+The lessons, questions and marking points are original study material. They have not been checked by a subject teacher.
+Outside links were checked on 29 December 2026. They are separate websites with their own privacy rules.
+
 ## Back up safely
 
 - Tap **Export Backup (.json)** weekly and choose **Save to Files**. Keep a copy somewhere other than the iPad, such as iCloud Drive.
@@ -43,7 +54,7 @@ If you change any file, raise the version name at the top of `sw.js`.
 ## About the content
 
 Topic checklists, tips, flashcards and questions are original starter material, not official exam board content.
-Countdown dates are estimates until you edit them. Facts in the app were checked on 28 December 2026.
+Countdown dates are estimates until you edit them. Facts in the app were checked on 28 and 29 December 2026.
 
 ## Trusted official links
 
@@ -51,7 +62,6 @@ Countdown dates are estimates until you edit them. Facts in the app were checked
 - National curriculum: https://www.gov.uk/national-curriculum
 - Ofqual: https://www.gov.uk/government/organisations/ofqual
 - Formulae and equation sheets: https://www.gov.uk/government/consultations/proposed-changes-to-the-assessment-of-mathematics-physics-and-combined-science-gcses/outcome/decisions-proposed-changes-to-the-assessment-of-mathematics-physics-and-combined-science-gcses
-- AQA Art and Design changes: https://www.aqa.org.uk/news/gcse-art-design-specification-updates-for-2027
-- French, German and Spanish content: https://www.gov.uk/government/publications/gcse-french-german-and-spanish-subject-content
+- French and Spanish content: https://www.gov.uk/government/publications/gcse-french-german-and-spanish-subject-content
 - National Careers Service: https://nationalcareers.service.gov.uk/
 - Past papers: https://www.aqa.org.uk/find-past-papers-and-mark-schemes , https://qualifications.pearson.com/en/support/support-topics/exams/past-papers.html , https://www.ocr.org.uk/qualifications/past-paper-finder/

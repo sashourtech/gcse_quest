@@ -15,6 +15,6 @@
       else if (tag === 'C') l.cards.push({ id: l.id + '-c' + (l.cards.length + 1), subject: subject, front: p[0], back: p[1] });
       else if (tag === 'Q') l.questions.push({ id: l.id + '-q' + (l.questions.length + 1), subject: subject, q: p[0], options: p.slice(1, 5), answer: 0, why: p[5] });
     });
-    root.GQLessons[subject] = units;
+    root.GQLessons[subject] = (root.GQLessons[subject] || []).concat(units);
   };
 })(typeof window !== 'undefined' ? window : globalThis);

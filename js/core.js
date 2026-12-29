@@ -3,7 +3,7 @@
   'use strict';
 
   var KEYS = { progress: 'gq.progress.v1', pack: 'gq.pack.v1', safety: 'gq.safety.v1' };
-  var RANKS = [['Rookie', 0], ['Prospect', 250], ['Contender', 1000], ['Tactician', 3000], ['Ace', 7000], ['Elite', 14000]];
+  var RANKS = [['Rookie', 0], ['Prospect', 250], ['Contender', 1000], ['Tactician', 3000], ['Ace', 7000], ['Elite', 14000], ['Master', 22000], ['Grandmaster', 32000], ['Legend', 45000], ['Mythic', 60000]];
   var BOX_DAYS = { 1: 1, 2: 2, 3: 4, 4: 7, 5: 14 };
   var PASSES_PER_MONTH = 2;
   var BAD_KEYS = ['__proto__', 'constructor', 'prototype'];
@@ -29,7 +29,7 @@
         { id: 'r2', text: 'New sketching supplies', xp: 1000, claimed: false }
       ],
       milestones: [
-        { id: 'options', label: 'Options deadline', date: '2027-02-28', estimate: true },
+        { id: 'options', label: 'Options deadline', date: '2027-02-09', estimate: true },
         { id: 'y10', label: 'Year 10 starts', date: '2027-09-01', estimate: true },
         { id: 'mocks', label: 'Mock exams', date: '2028-11-13', estimate: true },
         { id: 'gcse', label: 'GCSE exams begin', date: '2029-05-14', estimate: true }
@@ -130,13 +130,14 @@
     if (Array.isArray(src.milestones)) p.milestones = list(src.milestones, function (m) {
       return isObj(m) && str(m.id) && isDate(m.date) ? { id: str(m.id, 60), label: str(m.label, 60), date: m.date, estimate: m.estimate === true } : null;
     });
+    p.milestones.forEach(function (m) { if (m.id === 'options' && m.estimate && m.date === '2027-02-28') m.date = '2027-02-09'; });
     if (isObj(src.options)) {
       var o = src.options;
       p.options.ratings = map(o.ratings, function (r) {
         return isObj(r) ? { enjoy: num(r.enjoy, 0), strength: num(r.strength, 0), comfort: num(r.comfort, 0), bridge: num(r.bridge, 0) } : null;
       });
       if (Array.isArray(o.shortlist)) p.options.shortlist = list(o.shortlist, function (s) { return str(s, 40) || null; });
-      p.options.science = o.science === 'triple' ? 'triple' : 'combined';
+      p.options.science = 'combined';
       p.options.custom = list(o.custom, function (c) { return isObj(c) && /^custom-[a-z0-9-]{1,32}$/.test(c.id) ? { id: c.id, name: str(c.name, 60) } : null; });
       p.options.notes = str(o.notes, 2000);
     }

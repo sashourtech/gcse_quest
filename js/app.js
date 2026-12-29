@@ -110,7 +110,7 @@
     return ids;
   }
   function myIds() {
-    var ids = PK.core.concat(PK.science[P.options.science], PK.chosen);
+    var ids = PK.core.concat(PK.science.combined, PK.chosen);
     P.options.shortlist.forEach(function (i) { if (ids.indexOf(i) === -1 && subject(i)) ids.push(i); });
     return ids;
   }
@@ -146,7 +146,7 @@
   function demoProgress() {
     var p = G.freshProgress(), t = today();
     p.demo = true;
-    [6, 5, 4, 2, 1].forEach(function (n, i) { G.award(p, 'sprint', 60, G.addDays(t, -n), 'maths'); G.award(p, 'cards', 20, G.addDays(t, -n), i % 2 ? 'biology' : 'history'); });
+    [6, 5, 4, 2, 1].forEach(function (n, i) { G.award(p, 'sprint', 60, G.addDays(t, -n), 'maths'); G.award(p, 'cards', 20, G.addDays(t, -n), i % 2 ? 'combined-science' : 'history'); });
     p.passDays = [G.addDays(t, -3)];
     p.rag = { 'maths:t2': 'a', 'maths:t1': 'g', 'maths:t5': 'r', 'english-language:t2': 'a', 'history:h3': 'r' };
     p.errors = [{ id: 'e-demo', date: G.addDays(t, -2), subject: 'maths', what: 'Added the percentages instead of multiplying.', cause: 'Method or concept', rule: 'Write each change as a multiplier first.', fixed: false }];
@@ -199,7 +199,7 @@
       panel('Rank and XP', '', h('p', { class: 'rank' }, icon('crest'), rank.name, h('small', {}, ' ' + P.xp + ' XP')),
         h('progress', { max: 100, value: rank.pct, 'aria-label': 'Progress to next rank' }),
         h('p', {}, rank.next ? (rank.nextAt - P.xp) + ' XP to ' + rank.next : 'Top rank reached.'),
-        h('p', { class: 'muted' }, G.RANKS.map(function (r) { return r[0]; }).join(' → '))),
+        h('p', { class: 'muted' }, G.RANKS.map(function (r) { return r[0]; }).join(' → ')), xpGuide()),
       panel('Study Streak', '', h('p', { class: 'big' }, st + (st === 1 ? ' day' : ' days')),
         h('div', { class: 'pass' }, icon('ticket'), h('span', {}, 'Standby Passes left this month: ' + G.passesLeft(P, t) + ' of ' + G.PASSES_PER_MONTH)),
         h('p', { class: 'muted' }, 'Rest is part of training. Passes cover missed days automatically when they can cover the whole gap.'),
@@ -222,6 +222,11 @@
       })), field('Reward', rIn), field('XP needed', rXp), btn('Add reward', function () { if (rIn.value.trim()) update(function () { P.rewards.push({ id: uid('r'), text: rIn.value.trim(), xp: Math.max(0, +rXp.value || 0), claimed: false }); }); }))));
     out.push(backupPanel());
     return out;
+  }
+  var XP_WAYS = [['Finish a lesson', '15 XP, once per lesson'], ['Mixed Review', '3 XP per correct answer, up to 30 a day in each subject'], ['Skills Gym', '2 XP per correct answer, up to 30 a day in maths and in science'], ['Exam Practice', '10 XP per question you write and mark, up to 3 a day'], ['Focus Timer', '25, 30 or 45 minutes gives 15, 20 or 30 XP'], ['Flashcards', '2 XP per card, once per card per day'], ['Rival Match', '5 XP per correct answer, first match of the day in each subject'], ['Blurting, fix a mistake, weak topic, Creative Quest, log a mock', '10 XP each'], ['Add a mistake to Tactical Review', '5 XP'], ['All three Daily Briefing tasks', '30 XP bonus']];
+  function xpGuide() {
+    return h('details', {}, h('summary', {}, 'How to earn XP'), h('ul', {}, XP_WAYS.map(function (w) { return h('li', {}, h('strong', {}, w[0] + ': '), w[1] + '.'); })),
+      h('p', { class: 'muted' }, 'XP rewards effort and practice. It is not a grade.'));
   }
   function has(date, type) { return P.events.some(function (e) { return e.date === date && e.type === type; }); }
 
@@ -251,7 +256,7 @@
       var res = G.parseBackup(String(r.result));
       if (!res.ok) { toast(res.error); return; }
       ask('Replace what is on this device with the backup from ' + (res.exported || 'an unknown date') + ' (' + res.progress.xp + ' XP)?', 'Restore', function () {
-        store.saveSafetyCopy(P, pack); P = res.progress; pack = res.pack; applyTheme(); update(); toast('Backup restored.');
+        store.saveSafetyCopy(P, pack); tools.reset(); P = res.progress; pack = res.pack; applyTheme(); update(); toast('Backup restored.');
       });
     };
     r.readAsText(file);
@@ -269,7 +274,7 @@
   }
   function options() {
     var O = P.options, t = today();
-    var core = PK.core.concat(PK.science[O.science]);
+    var core = PK.core.concat(PK.science.combined);
     var rest = allIds().filter(function (i) { return PK.core.indexOf(i) === -1 && PK.chosen.indexOf(i) === -1 && ['combined-science', 'biology', 'chemistry', 'physics'].indexOf(i) === -1; });
     var custom = input('text', '', { maxlength: 60 });
     return [
@@ -277,9 +282,12 @@
       panel('England context (checked 28 December 2026)', '',
         h('p', {}, 'The EBacc has been removed as a school performance measure from 2025 to 2026. A revised national curriculum is due to be taught from September 2028, and updated GCSEs from September 2029 and 2030. Pupils starting Year 10 in 2027 should be on current specifications, although boards can still amend them. Your school sets its own option rules.'),
         link('Government announcement on the timetable', 'https://www.gov.uk/government/news/new-curriculum-will-make-school-unmissable')),
-      panel('Core subjects', '', h('p', {}, 'Most pupils take these. History and Religious Studies are already chosen.'), h('ul', { class: 'chips' }, core.map(function (i) { return h('li', { class: 'badge' }, subject(i).name); })),
-        h('p', {}, h('strong', {}, 'Chosen options:')), h('ul', { class: 'chips' }, PK.chosen.map(function (i) { return h('li', { class: 'badge' }, subject(i).name); })),
-        field('Science route (your school decides what is offered)', select([['combined', 'Combined Science (2 GCSE grades)'], ['triple', 'Triple Science: Biology, Chemistry, Physics']], O.science, function (e) { update(function () { O.science = e.target.value; }); }))),
+      panel('Your pathway: what is fixed and what you choose', '',
+        h('p', {}, 'Based on last year\u2019s school options booklet for the Blue pathway. Your pathway is expected, not confirmed, and this year\u2019s rules may differ.'),
+        h('p', {}, h('strong', {}, 'Everyone takes:')), h('ul', { class: 'chips' }, core.map(function (i) { return h('li', { class: 'badge' }, subject(i).name); })),
+        h('p', {}, h('strong', {}, 'Already decided:')), h('ul', { class: 'chips' }, PK.chosen.map(function (i) { return h('li', { class: 'badge' }, subject(i).name); })),
+        h('p', {}, h('strong', {}, 'Still to choose: 2 more subjects, plus a reserve.'), ' That makes 9 GCSEs.'),
+        h('ul', {}, h('li', {}, 'You cannot take both Art and Design and Photography.'), h('li', {}, 'Business had a limit of 4 groups and Photography 1 group, so choose your reserve carefully.'), h('li', {}, 'Last year the deadline was 10 February. The date in this app is an estimate until school confirms it.'), h('li', {}, 'Science is Combined Science, worth 2 GCSE grades.'))),
       panel('Passion-Link Matcher', '', h('p', {}, 'Score 1 (low) to 5 (high). The match is a conversation starter, not a verdict.'),
         h('div', { class: 'grid three' }, rest.map(function (id) {
           var sub = subject(id), r = O.ratings[id] || {}, on = O.shortlist.indexOf(id) > -1, sc = matchScore(r);
@@ -339,15 +347,16 @@
     return [banner('Study Studio', 'Subject Hubs: Grade 7 to 9'), h('div', { class: 'grid covers' }, mine.map(cover)),
       panel('Other subjects', '', h('div', { class: 'row' }, others.map(function (i) { return btn(subject(i).name, function () { go('study', i, 'checklist'); }); })))];
   }
-  var TOOLS = [['lessons', 'Lessons'], ['checklist', 'Spec checklist'], ['timer', 'Focus Timer'], ['cards', 'Flashcards'], ['match', 'Rival Match'], ['errors', 'Tactical Review'], ['mocks', 'Mocks vs Target'], ['quest', 'Creative Quest']];
+  var tools = window.GQTools({ h: h, btn: btn, panel: panel, field: field, input: input, area: area, select: select, link: link, toast: toast, gain: gain, save: save, update: update, render: render, go: go, today: today, questionsFor: questionsFor, learned: learned, shuffled: shuffled, P: function () { return P; } });
+  var TOOLS = [['lessons', 'Lessons'], ['mix', 'Mixed Review'], ['gym', 'Skills Gym'], ['exam', 'Exam Practice'], ['links', 'Explore'], ['checklist', 'Spec checklist'], ['timer', 'Focus Timer'], ['cards', 'Flashcards'], ['match', 'Rival Match'], ['errors', 'Tactical Review'], ['mocks', 'Mocks vs Target'], ['quest', 'Creative Quest']];
   function study() {
     if (!subjectId || !subject(subjectId)) return hubs();
     var sub = subject(subjectId);
-    if (tool === 'lessons' && !LS[subjectId]) tool = 'checklist';
-    var body = { lessons: lessonsView, checklist: checklist, timer: timerView, cards: cardsView, match: matchView, errors: errorsView, mocks: mocksView, quest: questView }[tool](sub);
+    if ((tool === 'lessons' && !LS[subjectId]) || !tools.has(tool, subjectId)) tool = 'checklist';
+    var body = { mix: tools.views.mix, gym: tools.views.gym, exam: tools.views.exam, links: tools.views.links, lessons: lessonsView, checklist: checklist, timer: timerView, cards: cardsView, match: matchView, errors: errorsView, mocks: mocksView, quest: questView }[tool](sub);
     return [btn('← All Subject Hubs', function () { go('study', null); }),
       h('div', { class: 'title' }, h('div', { class: 'strip dots', 'aria-hidden': 'true' }), h('h2', {}, sub.name), h('p', { class: 'muted' }, [sub.board || 'Board not chosen', sub.specCode, untiered(sub.id) ? '' : sub.tier + ' tier'].filter(Boolean).join(' · '))),
-      h('nav', { class: 'subtabs', 'aria-label': 'Study tools' }, TOOLS.filter(function (t) { return t[0] !== 'lessons' || LS[subjectId]; }).map(function (t) { return btn(t[1], function () { go('study', subjectId, t[0]); }, tool === t[0] ? 'primary' : '', { 'aria-current': tool === t[0] ? 'page' : null }); })),
+      h('nav', { class: 'subtabs', 'aria-label': 'Study tools' }, TOOLS.filter(function (t) { return (t[0] !== 'lessons' || LS[subjectId]) && tools.has(t[0], subjectId); }).map(function (t) { return btn(t[1], function () { go('study', subjectId, t[0]); }, tool === t[0] ? 'primary' : '', { 'aria-current': tool === t[0] ? 'page' : null }); })),
       body];
   }
   function untiered(id) { return ['english-language', 'english-literature', 'history', 'rs'].indexOf(id) > -1; }
@@ -721,11 +730,14 @@
     var phaseSel = select([['auto', 'Automatic from my dates'], ['options', 'Options Arc'], ['training', 'Year 10 Training Arc'], ['final', 'Final Exam Arc']], P.settings.phase, function (e) { update(function () { P.settings.phase = e.target.value; }); });
     return [banner('Field manual', 'Guide and settings'),
       panel('How to study here', '', h('ul', {},
+        h('li', {}, 'A good week: little and often. One lesson, a Mixed Review and some flashcards on most days beats one long cram.'),
+        h('li', {}, 'Before you start, pick one goal. Afterwards, ask what worked and what to do next time.'),
         h('li', {}, 'RAG: rate honestly, then work on Red and Amber first.'),
         h('li', {}, 'Blurting: recall with the book closed, then check.'),
         h('li', {}, 'Flashcards: answer before you reveal. Leitner boxes space the reviews.'),
         h('li', {}, 'Past papers: mark with the official mark scheme and note why marks were lost.'),
         h('li', {}, 'Tactical Review: name the type of error and write a Next Time Rule.'))),
+      panel('XP and ranks', '', h('p', {}, G.RANKS.map(function (r) { return r[0] + ' ' + r[1]; }).join(' · ')), xpGuide()),
       panel('Trusted UK links', '', h('ul', { class: 'plain' }, [['National Careers Service', 'https://nationalcareers.service.gov.uk/'], ['National curriculum in England', 'https://www.gov.uk/national-curriculum'], ['Ofqual', 'https://www.gov.uk/government/organisations/ofqual'], PK.LINKS.bitesize && [PK.LINKS.bitesize.label, PK.LINKS.bitesize.url]].map(function (l) { return h('li', {}, link(l[0], l[1])); }))),
       panel('Settings', '', field('Phase', phaseSel), btn('Show Home Screen tip again', function () { P.settings.tipDismissed = false; save(); go('home'); })),
       backupPanel(),
@@ -735,7 +747,7 @@
     ask('Start fresh? All progress on this device will be cleared. Export a backup first if you want to keep it.', 'Start Fresh', function () {
       store.saveSafetyCopy(P, pack);
       var keep = P.settings; P = G.freshProgress(); P.settings.theme = keep.theme; P.settings.calm = keep.calm; P.settings.tipDismissed = keep.tipDismissed;
-      timer = null; match = null; update(); toast('Fresh start.');
+      timer = null; match = null; tools.reset(); update(); toast('Fresh start.');
     });
   }
 

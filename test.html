@@ -27,6 +27,14 @@ ul{padding:0}
 <script src="js/course-rs.js"></script>
 <script src="js/course-science.js"></script>
 <script src="js/course-english.js"></script>
+<script src="js/more-maths.js"></script>
+<script src="js/more-science.js"></script>
+<script src="js/more-humanities.js"></script>
+<script src="js/more-english.js"></script>
+<script src="js/practice.js"></script>
+<script src="js/exam.js"></script>
+<script src="js/explore.js"></script>
+<script src="js/tools.js"></script>
 <script>
 (function () {
   var G = window.GQ, total = 0, failed = 0, list;
@@ -115,6 +123,13 @@ ul{padding:0}
   test('All six core courses are complete with unique ids', function () { var ids = [], ok = ['maths', 'history', 'rs', 'combined-science', 'english-language', 'english-literature'].every(function (s) { return window.GQLessons[s].every(function (u) { return u.lessons.every(function (l) { ids.push(l.id); l.cards.concat(l.questions).forEach(function (x) { ids.push(x.id); }); return l.points.length >= 3 && !!l.example.q && l.example.steps.length >= 2 && l.cards.length >= 3 && l.cards.every(function (c) { return c.front && c.back; }) && l.questions.length === 3 && l.questions.every(function (q) { return G.cleanQuestion(q) !== null && new Set(q.options).size === q.options.length && !!q.why; }); }); }); }); return ok && new Set(ids).size === ids.length; });
   test('Finished lessons are kept in a backup', function () { var p = fresh(); p.lessons['maths-linear'] = D; var r = G.parseBackup(G.makeBackup(p, G.freshPack(), D)); return r.ok && r.progress.lessons['maths-linear'] === D; });
   test('Older progress without lessons still loads', function () { var p = fresh(); delete p.lessons; p.xp = 40; var q = G.cleanProgress(p); return q.xp === 40 && Object.keys(q.lessons).length === 0; });
+
+  group('New practice tools');
+  test('Every calculation question checks its own answer and has steps', function () { return ['maths', 'combined-science'].every(function (s) { return window.GQGym[s].every(function (k) { for (var i = 0; i < 200; i++) { var q = k[2](); if (!window.GQGym.check(q, String(q.a)) || window.GQGym.check(q, '') || !q.steps.length || /NaN|undefined/.test(q.q + q.a + q.steps.join(' '))) return false; } return true; }); }); });
+  test('Exam questions have marks and enough marking points', function () { return window.GQExam.length >= 20 && window.GQExam.every(function (x) { return x.marks > 0 && x.points.length >= 3 && !!window.GQPack.subjects[x.subject]; }); });
+  test('Removed subjects are gone and the pathway subjects remain', function () { var s = window.GQPack.subjects; return ['geography', 'food', 'dt-graphics', 'drama', 'music', 'pe', 'german', 'media-film', 'biology', 'chemistry', 'physics'].every(function (i) { return !s[i]; }) && ['maths', 'combined-science', 'history', 'rs', 'photography', 'art-design'].every(function (i) { return !!s[i]; }) && s['combined-science'].cards.length === 9; });
+  test('Older progress moves to Combined Science and the earlier deadline estimate', function () { var p = fresh(); p.options.science = 'triple'; p.milestones[0].date = '2027-02-28'; var q = G.cleanProgress(p); return q.options.science === 'combined' && q.milestones[0].date === '2027-02-09'; });
+  test('Higher ranks sit above Elite', function () { return G.rankFor(22000).name === 'Master' && G.rankFor(60000).name === 'Mythic'; });
 
   var s = document.getElementById('summary');
   s.className = failed ? 'fail' : 'pass';
