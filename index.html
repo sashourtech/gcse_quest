@@ -1,19 +1,80 @@
 <!doctype html>
-<html lang="en-GB" data-theme="paper" data-calm="false">
+<html lang="en-GB" data-theme="paper" data-calm="false" data-accent="blue">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>GCSE Quest</title>
-<meta name="description" content="A private, on-device GCSE options and revision planner.">
+<meta name="description" content="A private, on-device Year 9 to Year 11 GCSE options and revision planner.">
+<!-- Keep this the same as VERSION in sw.js and in js/core.js. -->
+<meta name="app-version" content="gcse-quest-v6">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#F8F7F3">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="GCSE Quest">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
+<script>
+/* Sets the saved colours before anything is drawn, so Night Ink never flashes white. */
+try {
+  var look = JSON.parse(localStorage.getItem('gq.look.v1') || 'null') || (JSON.parse(localStorage.getItem('gq.progress.v1') || '{}').settings) || {}, root = document.documentElement;
+  if (look.theme === 'ink') { root.dataset.theme = 'ink'; document.querySelector('meta[name="theme-color"]').content = '#0B1020'; }
+  if (look.calm === true) root.dataset.calm = 'true';
+  if (look.accent === 'sage' || look.accent === 'plum') root.dataset.accent = look.accent;
+} catch (e) {}
+</script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="stylesheet" href="css/styles.css">
+<script src="js/core.js" defer></script>
+<script src="js/planner.js" defer></script>
+<script src="js/pack.js" defer></script>
+<script src="js/lessons.js" defer></script>
+<script src="js/courses.js" defer></script>
+<script src="js/course-history.js" defer></script>
+<script src="js/course-rs.js" defer></script>
+<script src="js/course-science.js" defer></script>
+<script src="js/course-english.js" defer></script>
+<script src="js/course-history-germany.js" defer></script>
+<script src="js/course-history-asia.js" defer></script>
+<script src="js/course-history-health.js" defer></script>
+<script src="js/course-history-elizabeth.js" defer></script>
+<script src="js/course-rs-christianity.js" defer></script>
+<script src="js/course-rs-islam.js" defer></script>
+<script src="js/course-rs-themes.js" defer></script>
+<script src="js/course-maths-number.js" defer></script>
+<script src="js/course-maths-algebra.js" defer></script>
+<script src="js/course-maths-geometry.js" defer></script>
+<script src="js/more-maths.js" defer></script>
+<script src="js/course-biology.js" defer></script>
+<script src="js/course-chemistry.js" defer></script>
+<script src="js/course-physics.js" defer></script>
+<script src="js/course-language.js" defer></script>
+<script src="js/course-literature.js" defer></script>
+<script src="js/course-set-texts.js" defer></script>
+<script src="js/more-science.js" defer></script>
+<script src="js/more-humanities.js" defer></script>
+<script src="js/more-english.js" defer></script>
+<script src="js/practice.js" defer></script>
+<script src="js/practice-more.js" defer></script>
+<script src="js/exam.js" defer></script>
+<script src="js/papers.js" defer></script>
+<script src="js/exam-history.js" defer></script>
+<script src="js/exam-history-topics.js" defer></script>
+<script src="js/exam-rs.js" defer></script>
+<script src="js/exam-rs-themes.js" defer></script>
+<script src="js/exam-language.js" defer></script>
+<script src="js/exam-literature.js" defer></script>
+<script src="js/exam-maths.js" defer></script>
+<script src="js/exam-science.js" defer></script>
+<script src="js/exam-year9.js" defer></script>
+<script src="js/explore.js" defer></script>
+<script src="js/diagrams.js" defer></script>
+<script src="js/course-map.js" defer></script>
+<script src="js/tools.js" defer></script>
+<script src="js/extras.js" defer></script>
+<script src="js/app.js" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -23,37 +84,21 @@
     <h1>GCSE Quest</h1>
   </div>
   <div class="toggles">
-    <button type="button" class="btn" id="theme" aria-pressed="false">Night Ink: off</button>
-    <button type="button" class="btn" id="calm" aria-pressed="false">Calm: off</button>
+    <button type="button" class="btn small" id="theme" aria-pressed="false">Night Ink: off</button>
+    <button type="button" class="btn small" id="calm" aria-pressed="false">Calm: off</button>
   </div>
 </header>
 <div class="layout">
   <nav id="tabs" aria-label="Sections"></nav>
   <main id="main" tabindex="-1">
     <noscript>GCSE Quest needs JavaScript switched on.</noscript>
+    <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
     <div id="view"></div>
   </main>
 </div>
-<div id="toast" role="status" aria-live="polite"></div>
-<div id="rankup" role="status" hidden></div>
+<div id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
+<div id="rankup" role="status" aria-live="polite" aria-atomic="true" hidden></div>
 <div id="dialog" hidden></div>
 <div id="print-area" aria-hidden="true"></div>
-<script src="js/core.js"></script>
-<script src="js/pack.js"></script>
-<script src="js/lessons.js"></script>
-<script src="js/courses.js"></script>
-<script src="js/course-history.js"></script>
-<script src="js/course-rs.js"></script>
-<script src="js/course-science.js"></script>
-<script src="js/course-english.js"></script>
-<script src="js/more-maths.js"></script>
-<script src="js/more-science.js"></script>
-<script src="js/more-humanities.js"></script>
-<script src="js/more-english.js"></script>
-<script src="js/practice.js"></script>
-<script src="js/exam.js"></script>
-<script src="js/explore.js"></script>
-<script src="js/tools.js"></script>
-<script src="js/app.js"></script>
 </body>
 </html>

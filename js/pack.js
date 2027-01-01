@@ -7,7 +7,7 @@
     AQA: { label: 'AQA past papers and mark schemes', url: 'https://www.aqa.org.uk/find-past-papers-and-mark-schemes' },
     Edexcel: { label: 'Pearson Edexcel past papers', url: 'https://qualifications.pearson.com/en/support/support-topics/exams/past-papers.html' },
     OCR: { label: 'OCR past paper finder', url: 'https://www.ocr.org.uk/qualifications/past-paper-finder/' },
-    Eduqas: { label: 'Eduqas qualifications and past papers', url: 'https://www.eduqas.co.uk/' },
+    Eduqas: { label: 'Eduqas qualifications and past papers', url: 'https://www.eduqas.co.uk/home/past-papers-and-mark-schemes/' },
     bitesize: { label: 'BBC Bitesize GCSE revision', url: 'https://www.bbc.co.uk/bitesize/levels/z98jmp3' }
   };
 
@@ -162,6 +162,7 @@
   spec('english-literature', 'Eduqas', 'C720');
   spec('history', 'AQA', '8145');
   spec('rs', 'OCR', 'J625');
+  subjects['art-design'].nea = true; subjects.photography.nea = true;
   spec('art-design', 'Eduqas', '');
   spec('photography', 'Eduqas', '');
   spec('computer-science', 'Edexcel', '');
@@ -176,11 +177,14 @@
 
   /* Built-in update notes, checked 28 December 2026 */
   var sheets = { text: 'Formulae and equation sheets are confirmed for exams from 2028 for the life of the current specifications.', url: 'https://www.gov.uk/government/consultations/proposed-changes-to-the-assessment-of-mathematics-physics-and-combined-science-gcses/outcome/decisions-proposed-changes-to-the-assessment-of-mathematics-physics-and-combined-science-gcses' };
+  sheets.checked = '2026-12-28';
   ['maths', 'combined-science'].forEach(function (id) { subjects[id].notes = [sheets]; });
-  subjects['art-design'].notes = [{ text: 'Your school uses Eduqas: a portfolio worth 60% and an externally set assignment worth 40%, released on 2 January in Year 11, with 10 hours of supervised time.', url: 'https://www.eduqas.co.uk/' }];
+  subjects['art-design'].notes = [{ text: 'Your school uses Eduqas: a portfolio worth 60% and an externally set assignment worth 40%, released on 2 January in Year 11, with 10 hours of supervised time.', url: 'https://www.eduqas.co.uk/', checked: '2026-12-28' }];
   ['french', 'spanish'].forEach(function (id) {
-    subjects[id].notes = [{ text: 'Reformed GCSE: defined vocabulary list, dictation in Listening and reading aloud in Speaking. Check your own board for details.', url: 'https://www.gov.uk/government/publications/gcse-french-german-and-spanish-subject-content' }];
+    subjects[id].notes = [{ text: 'Reformed GCSE: defined vocabulary list, dictation in Listening and reading aloud in Speaking. Check your own board for details.', url: 'https://www.gov.uk/government/publications/gcse-french-german-and-spanish-subject-content', checked: '2026-12-28' }];
   });
 
-  root.GQPack = { subjects: subjects, LINKS: LINKS, core: ['english-language', 'english-literature', 'maths'], chosen: ['history', 'rs'], science: { combined: ['combined-science'] }, checked: '2026-12-29' };
+  /* activePathway: every subject this app must contain. If school changes the timetable, change this list and test.html follows it. */
+  /* builtIn: how many lessons and exam questions ship with the app, so test.html notices a file that is missing or cut short. Raise them when you add more. */
+  root.GQPack = { subjects: subjects, LINKS: LINKS, builtIn: { maths: 99, 'combined-science': 119, history: 105, rs: 94, 'english-language': 37, 'english-literature': 69, exam: 316 }, activePathway: ['english-language', 'english-literature', 'maths', 'combined-science', 'history', 'rs', 'art-design', 'photography'], core: ['english-language', 'english-literature', 'maths'], chosen: ['history', 'rs'], science: { combined: ['combined-science'] }, checked: '2026-12-29' };
 })(typeof window !== 'undefined' ? window : globalThis);

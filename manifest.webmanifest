@@ -1,1 +1,18 @@
-{"name":"GCSE Quest","short_name":"GCSE Quest","lang":"en-GB","start_url":"./index.html","scope":"./","display":"standalone","background_color":"#F8F7F3","theme_color":"#F8F7F3","icons":[{"src":"icons/icon-192.png","sizes":"192x192","type":"image/png"},{"src":"icons/icon-512.png","sizes":"512x512","type":"image/png"}]}
+{
+  "id": "/gcse_quest/index.html",
+  "name": "GCSE Quest",
+  "short_name": "GCSE Quest",
+  "description": "A private, on-device Year 9 to Year 11 GCSE options and revision planner.",
+  "lang": "en-GB",
+  "categories": ["education"],
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#F8F7F3",
+  "theme_color": "#F8F7F3",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

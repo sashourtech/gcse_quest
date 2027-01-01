@@ -13,7 +13,7 @@
     ['linear', 'Linear equations', function () { var x = R(-9, 12), a = R(3, 9), c = R(1, a - 1), b = R(-15, 15), d = (a - c) * x + b; var t = function (v) { return v < 0 ? '− ' + (-v) : '+ ' + v; }; return Q('Solve ' + a + 'x ' + t(b) + ' = ' + c + 'x ' + t(d) + '. x = ?', x, ['Take ' + c + 'x from both sides: ' + (a - c) + 'x ' + t(b) + ' = ' + d + '.', 'Then ' + (a - c) + 'x = ' + (d - b) + ', so x = ' + x + '.']); }],
     ['quadratic', 'Quadratics by factorising', function () { var r = R(1, 9), s = R(1, 9), b = r + s, c = r * s; return Q('x² − ' + b + 'x + ' + c + ' = 0. Give the larger solution.', Math.max(r, s), ['Find two numbers that multiply to ' + c + ' and add to ' + b + ': ' + r + ' and ' + s + '.', '(x − ' + r + ')(x − ' + s + ') = 0.']); }],
     ['simultaneous', 'Simultaneous equations', function () { var x = R(1, 9), y = R(1, 9), a = R(2, 5); return Q(a + 'x + y = ' + (a * x + y) + ' and x + y = ' + (x + y) + '. x = ?', x, ['Subtract the second from the first: ' + (a - 1) + 'x = ' + (a * x - x) + '.', 'x = ' + x + '.']); }],
-    ['sequence', 'Sequences', function () { var d = R(2, 9), a = R(-5, 12), k = R(20, 60); return Q('A sequence starts ' + [0, 1, 2, 3].map(function (i) { return a + i * d; }).join(', ') + '. Find term ' + k + '.', a + (k - 1) * d, ['The difference is ' + d + ', so the nth term is ' + d + 'n + ' + (a - d) + '.', 'Put n = ' + k + '.']); }],
+    ['sequence', 'Sequences', function () { var d = R(2, 9), a = R(-5, 12), k = R(20, 60); return Q('A sequence starts ' + [0, 1, 2, 3].map(function (i) { return a + i * d; }).join(', ') + '. Find term ' + k + '.', a + (k - 1) * d, ['The difference is ' + d + ', so the nth term is ' + d + 'n ' + (a < d ? '− ' + (d - a) : '+ ' + (a - d)) + '.', 'Put n = ' + k + '.']); }],
     ['ratio', 'Ratio', function () { var a = R(1, 5), b = R(a + 1, 9), u = R(3, 15); return Q('Share ' + (a + b) * u + ' in the ratio ' + a + ':' + b + '. What is the larger share?', b * u, [(a + b) + ' parts, so one part is ' + u + '.', b + ' × ' + u + ' = ' + b * u + '.']); }],
     ['pythagoras', 'Pythagoras', function () { var t = P([[3, 4, 5], [5, 12, 13], [8, 15, 17], [7, 24, 25]]), k = R(1, 4), hyp = Math.random() < 0.5; return hyp ? Q('A right-angled triangle has shorter sides ' + t[0] * k + ' cm and ' + t[1] * k + ' cm. Hypotenuse in cm?', t[2] * k, ['c² = a² + b².', '√(' + Math.pow(t[0] * k, 2) + ' + ' + Math.pow(t[1] * k, 2) + ') = ' + t[2] * k + '.']) : Q('Hypotenuse ' + t[2] * k + ' cm, one side ' + t[0] * k + ' cm. Other side in cm?', t[1] * k, ['b² = c² − a².', '√(' + Math.pow(t[2] * k, 2) + ' − ' + Math.pow(t[0] * k, 2) + ') = ' + t[1] * k + '.']); }],
     ['trig', 'Trigonometry', function () { var h = R(5, 30), ang = P([30, 45, 60, 20, 35, 50, 70]), v = h * Math.sin(ang * Math.PI / 180); return { q: 'Hypotenuse ' + h + ' cm, angle ' + ang + '°. Length of the opposite side in cm, to 1 decimal place?', a: Math.round(v * 10) / 10, steps: ['opposite = hypotenuse × sin(angle).', h + ' × sin ' + ang + '° = ' + v.toFixed(1) + '.'] }; }],
@@ -37,11 +37,13 @@
     ['moles', 'Moles', function () { var s = P([['water', 18], ['carbon dioxide', 44], ['sodium chloride', 58.5], ['methane', 16], ['calcium carbonate', 100]]), k = R(1, 12) / 2; return Q('How many moles are in ' + n(k * s[1]) + ' g of ' + s[0] + ' (Mr ' + s[1] + ')?', k, ['moles = mass ÷ Mr.']); }],
     ['magnify', 'Magnification', function () { var real = P([0.01, 0.02, 0.05, 0.1]), mag = P([100, 200, 400, 1000]); return Q('An image is ' + n(real * mag) + ' mm wide and the real object is ' + real + ' mm. Magnification?', mag, ['magnification = image ÷ real.']); }]
   ];
+  /* A question may set tol, the largest difference allowed. Otherwise it is 0.05% of the answer, and never as much as 1 for a whole number. */
   function check(q, typed) {
-    var t = String(typed).replace(/[\s,£×x]/g, '');
+    var t = String(typed).replace(/[\s,£×x%°=]/g, '').replace('−', '-');
     if (typeof q.a === 'string') return t === q.a;
-    if (!/^-?\d*\.?\d+$/.test(t.replace('−', '-'))) return false;
-    return Math.abs(Number(t.replace('−', '-')) - q.a) <= Math.max(0.001, Math.abs(q.a) * 0.0005);
+    if (!/^-?\d*\.?\d+$/.test(t)) return false;
+    var gap = Math.abs(q.a) * 0.0005;
+    return Math.abs(Number(t) - q.a) <= (q.tol || (q.a % 1 ? Math.max(0.001, gap) : Math.min(0.5, gap))) + 1e-9;
   }
   root.GQGym = { maths: maths, 'combined-science': science, check: check };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -3,7 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
 <title>GCSE Quest checks</title>
+<link rel="icon" href="icons/icon-192.png">
 <style>
 body{font:17px/1.5 system-ui,sans-serif;margin:0;padding:1rem;background:#fff;color:#111827;max-width:760px}
 h2{margin-top:1.5rem;font-size:1.15rem}
@@ -11,6 +13,7 @@ li{list-style:none;padding:.5rem .75rem;margin:.3rem 0;border:2px solid;font-wei
 ul{padding:0}
 .pass{color:#166534;background:#ecfdf3;border-color:#166534}
 .fail{color:#991b1b;background:#fef2f2;border-color:#991b1b}
+.skip{color:#374151;background:#f3f4f6;border-color:#374151}
 #summary{font-size:1.3rem;font-weight:800;padding:.75rem;border:3px solid}
 </style>
 </head>
@@ -19,7 +22,13 @@ ul{padding:0}
 <p id="summary" role="status">Running...</p>
 <p>These checks use temporary memory only. Your saved progress is not read or changed.</p>
 <div id="out"></div>
+<script>
+/* Notes any script that fails to load or stops with an error. */
+var loadErrors = [];
+addEventListener('error', function (e) { loadErrors.push(e.message || (e.target && e.target.src) || 'a file did not load'); }, true);
+</script>
 <script src="js/core.js"></script>
+<script src="js/planner.js"></script>
 <script src="js/pack.js"></script>
 <script src="js/lessons.js"></script>
 <script src="js/courses.js"></script>
@@ -27,36 +36,87 @@ ul{padding:0}
 <script src="js/course-rs.js"></script>
 <script src="js/course-science.js"></script>
 <script src="js/course-english.js"></script>
+<script src="js/course-history-germany.js"></script>
+<script src="js/course-history-asia.js"></script>
+<script src="js/course-history-health.js"></script>
+<script src="js/course-history-elizabeth.js"></script>
+<script src="js/course-rs-christianity.js"></script>
+<script src="js/course-rs-islam.js"></script>
+<script src="js/course-rs-themes.js"></script>
+<script src="js/course-maths-number.js"></script>
+<script src="js/course-maths-algebra.js"></script>
+<script src="js/course-maths-geometry.js"></script>
 <script src="js/more-maths.js"></script>
+<script src="js/course-biology.js"></script>
+<script src="js/course-chemistry.js"></script>
+<script src="js/course-physics.js"></script>
+<script src="js/course-language.js"></script>
+<script src="js/course-literature.js"></script>
+<script src="js/course-set-texts.js"></script>
 <script src="js/more-science.js"></script>
 <script src="js/more-humanities.js"></script>
 <script src="js/more-english.js"></script>
 <script src="js/practice.js"></script>
+<script src="js/practice-more.js"></script>
 <script src="js/exam.js"></script>
+<script src="js/papers.js"></script>
+<script src="js/exam-history.js"></script>
+<script src="js/exam-history-topics.js"></script>
+<script src="js/exam-rs.js"></script>
+<script src="js/exam-rs-themes.js"></script>
+<script src="js/exam-language.js"></script>
+<script src="js/exam-literature.js"></script>
+<script src="js/exam-maths.js"></script>
+<script src="js/exam-science.js"></script>
+<script src="js/exam-year9.js"></script>
 <script src="js/explore.js"></script>
+<script src="js/diagrams.js"></script>
+<script src="js/course-map.js"></script>
 <script src="js/tools.js"></script>
+<script src="js/extras.js"></script>
 <script>
 (function () {
-  var G = window.GQ, total = 0, failed = 0, list;
+  'use strict';
+  var G = window.GQ, PL = window.GQPlan, PK = window.GQPack, LS = window.GQLessons, MAP = window.GQMap, GYM = window.GQGym, EXAM = window.GQExam, PAPERS = window.GQPapers;
+  var total = 0, failed = 0, skipped = 0, list;
+  var CORE = PK.core.concat(PK.science.combined, PK.chosen);
+  var D = '2027-10-10';
+
   function group(name) {
     var h = document.createElement('h2'); h.textContent = name;
     list = document.createElement('ul');
     document.getElementById('out').append(h, list);
   }
-  function test(name, fn) {
-    var ok = false, why = '';
-    try { ok = fn() === true; } catch (e) { why = ' (' + e.message + ')'; }
-    total++; if (!ok) failed++;
+  function show(kind, label, name, why) {
     var li = document.createElement('li');
-    li.className = ok ? 'pass' : 'fail';
-    li.textContent = (ok ? '✓ PASS: ' : '✗ FAIL: ') + name + why;
+    li.className = kind; li.textContent = label + name + (why ? ' (' + why + ')' : '');
     list.appendChild(li);
   }
+  /* A check passes only when it returns true. Text that comes back is the reason it failed. */
+  function record(name, result, error) {
+    var ok = result === true; total++; if (!ok) failed++;
+    show(ok ? 'pass' : 'fail', ok ? '✓ PASS: ' : '✗ FAIL: ', name, error ? error.message : typeof result === 'string' ? result : '');
+  }
+  function test(name, fn) {
+    var r, err = null;
+    try { r = fn(); } catch (e) { err = e; }
+    record(name, r, err);
+  }
+  function none(bad) { return bad.length ? bad.slice(0, 5).join('; ') + (bad.length > 5 ? ' and ' + (bad.length - 5) + ' more' : '') : true; }
   function fresh() { return G.freshProgress(); }
-  var D = '2027-10-10';
+  function copy(x) { return JSON.parse(JSON.stringify(x)); }
+  function flat(a, f) { return a.reduce(function (x, y) { return x.concat(f(y)); }, []); }
+  function lessonsOf(s) { return flat(LS[s] || [], function (u) { return u.lessons; }); }
+  function richProgress() {
+    var p = fresh(); G.award(p, 'sprint', 500, D, 'maths'); p.rag = { 'maths:t1': 'g' }; p.sched = { 'maths-c1': { box: 3, due: D, last: D } };
+    p.lessons = { 'maths-linear': D };
+    p.errors = [{ id: 'e1', date: D, subject: 'maths', what: 'x', cause: 'Careless slip', rule: 'check', fixed: true }]; p.settings.theme = 'ink'; return p;
+  }
 
+  /* ------------------------------------------------------------------ */
   group('XP, ranks, streaks and Standby Passes');
   test('Rank ladder starts at Rookie and reaches Elite', function () { return G.rankFor(0).name === 'Rookie' && G.rankFor(249).name === 'Rookie' && G.rankFor(250).name === 'Prospect' && G.rankFor(14000).name === 'Elite'; });
+  test('Higher ranks sit above Elite', function () { return G.rankFor(22000).name === 'Master' && G.rankFor(60000).name === 'Mythic'; });
   test('XP is added and a repeat action with the same key pays once', function () { var p = fresh(); G.award(p, 'sprint', 15, D); G.award(p, 'cards', 2, D, 'maths', 'k'); G.award(p, 'cards', 2, D, 'maths', 'k'); return p.xp === 17; });
   test('Crossing a threshold reports a rank-up', function () { var p = fresh(); p.xp = 240; return G.award(p, 'sprint', 15, D).rankUp === 'Prospect'; });
   test('Three days in a row is a streak of 3', function () { var p = fresh(); p.activeDays = ['2027-10-08', '2027-10-09', D]; return G.streak(p, D) === 3; });
@@ -69,19 +129,65 @@ ul{padding:0}
   test('A gap across two months uses each month\'s passes', function () { var p = fresh(); p.activeDays = ['2027-10-29']; return G.autoCover(p, '2027-11-03').length === 4; });
   test('Dates count correctly across a leap day', function () { return G.daysBetween('2028-02-28', '2028-03-01') === 2; });
 
-  group('Leitner scheduling');
-  test('A new card answered correctly moves to box 2, due in 2 days', function () { var r = G.review(null, true, D); return r.box === 2 && r.due === '2027-10-12'; });
-  test('Boxes follow 1, 2, 4, 7, 14 days and stop at box 5', function () { var r = G.review({ box: 4 }, true, D); var r2 = G.review({ box: 5 }, true, D); return r.box === 5 && r.due === '2027-10-24' && r2.box === 5; });
-  test('A wrong answer returns to box 1, due tomorrow', function () { var r = G.review({ box: 4 }, false, D); return r.box === 1 && r.due === '2027-10-11'; });
-  test('New and overdue cards are due, future cards are not', function () { return G.isDue(undefined, D) && G.isDue({ due: '2027-10-09' }, D) && !G.isDue({ due: '2027-10-11' }, D); });
+  group('Holiday Pause');
+  function onBreak() { var p = fresh(); p.activeDays = ['2027-12-15', '2027-12-16', '2027-12-17']; p.pauseRanges = [G.cleanPause({ id: 'b1', from: '2027-12-18', to: '2028-01-03', label: 'Christmas' })]; return p; }
+  test('A planned break keeps the streak and adds nothing to it', function () { return G.streak(onBreak(), '2028-01-04') === 3; });
+  test('A planned break uses no Standby Passes', function () { var p = onBreak(); return G.autoCover(p, '2028-01-04').length === 0 && p.passDays.length === 0 && G.passesLeft(p, '2028-01-04') === 2 && !G.usePass(p, '2027-12-25'); });
+  test('Studying on a break still counts', function () { var p = onBreak(); p.activeDays.push('2027-12-28'); return G.streak(p, '2028-01-04') === 4; });
+  test('A missed day after the break is covered by a pass, not by the break', function () { var p = onBreak(); return G.autoCover(p, '2028-01-05').join() === '2028-01-04'; });
+  test('A break cannot run for more than 60 days or end before it starts', function () { return G.cleanPause({ from: '2027-01-01', to: '2027-12-31' }).to === '2027-03-02' && G.cleanPause({ from: '2027-02-02', to: '2027-02-01' }) === null; });
 
+  /* ------------------------------------------------------------------ */
+  group('Flashcard boxes and the daily limit');
+  test('A new card answered correctly moves to box 2, due in 2 days', function () { var r = G.review(null, true, D); return r.box === 2 && r.due === '2027-10-12'; });
+  test('All eight boxes follow 1, 2, 4, 7, 14, 30, 60 and 120 days', function () {
+    var gaps = [1, 2, 4, 7, 14, 30, 60, 120];
+    return G.MAX_BOX === 8 && gaps.every(function (g, i) { return G.BOX_DAYS[i + 1] === g; }) && gaps.slice(1).every(function (g, i) { var r = G.review({ box: i + 1 }, true, D); return r.box === i + 2 && r.due === G.addDays(D, g); });
+  });
+  test('An older card in box 5 moves on to box 6, due in 30 days', function () { var r = G.review({ box: 5, due: D, last: '2027-09-26' }, true, D); return r.box === 6 && r.due === G.addDays(D, 30); });
+  test('Box 8 is the last box', function () { return G.review({ box: 8 }, true, D).box === 8; });
+  test('A wrong answer returns to box 1, due tomorrow, from any box', function () { return [1, 4, 8].every(function (b) { var r = G.review({ box: b }, false, D); return r.box === 1 && r.due === '2027-10-11'; }); });
+  test('A right answer given without confidence stays in its box', function () { var r = G.review({ box: 4 }, true, D, { sure: false }); return r.box === 4 && r.low === true && r.due === G.addDays(D, 7); });
+  test('Reviews come closer together near the exams', function () { return G.review({ box: 7 }, true, '2029-04-01', { exam: '2029-05-14' }).due === G.addDays('2029-04-01', 17) && G.gapFor(8, 2) === 1; });
+  test('New and overdue cards are due, future cards are not', function () { return G.isDue(undefined, D) && G.isDue({ due: '2027-10-09' }, D) && !G.isDue({ due: '2027-10-11' }, D); });
+  function deck(n, subject, state) { var out = []; for (var i = 0; i < n; i++) out.push({ id: subject + '-' + i, subject: subject, front: 'f', back: 'b' }); return out; }
+  function overdue(p, cards, box, due) { cards.forEach(function (c) { p.sched[c.id] = { box: box, due: due, last: '2027-09-01' }; }); }
+  test('The daily limit is 20 at first and leaves the rest waiting', function () { var p = fresh(), c = deck(34, 'maths'); overdue(p, c, 2, D); var q = PL.dayQueue(p, c, D); return p.settings.dailyReviewCap === 20 && q.list.length === 20 && q.due === 34 && q.waiting === 14; });
+  test('Cards already done today count towards the limit', function () { var p = fresh(), c = deck(34, 'maths'); overdue(p, c, 2, D); c.slice(0, 15).forEach(function (x) { p.sched[x.id] = G.review(p.sched[x.id], true, D); }); var q = PL.dayQueue(p, c, D); return q.done === 15 && q.list.length === 5; });
+  test('Asking for 10 more adds 10 for today only', function () { var p = fresh(), c = deck(60, 'maths'); overdue(p, c, 2, D); p.extra = { date: D, n: 10 }; return PL.dayQueue(p, c, D).list.length === 30 && PL.dayQueue(p, c, '2027-10-11').list.length === 20; });
+  test('A limit of 0 means no limit, and other limits stay from 10 to 60', function () { var p = fresh(), c = deck(90, 'maths'); overdue(p, c, 2, D); p.settings.dailyReviewCap = 0; var all = PL.dayQueue(p, c, D).list.length; return all === 90 && G.cleanProgress({ settings: { dailyReviewCap: 0 } }).settings.dailyReviewCap === 0 && G.cleanProgress({ settings: { dailyReviewCap: 500 } }).settings.dailyReviewCap === 60 && G.cleanProgress({ settings: { dailyReviewCap: 3 } }).settings.dailyReviewCap === 10; });
+  test('The most overdue cards come first', function () { var p = fresh(), c = deck(40, 'maths'); overdue(p, c, 3, D); overdue(p, c.slice(30), 3, '2027-09-20'); var ids = PL.dayQueue(p, c, D).list.map(function (x) { return x.id; }); return c.slice(30).every(function (x) { return ids.indexOf(x.id) > -1; }); });
+  test('Cards answered without confidence come before surer ones', function () { var p = fresh(), c = deck(40, 'maths'); overdue(p, c, 3, D); c.slice(30).forEach(function (x) { p.sched[x.id].low = true; }); var ids = PL.dayQueue(p, c, D).list.map(function (x) { return x.id; }); return c.slice(30).every(function (x) { return ids.indexOf(x.id) > -1; }); });
+  test('A subject with a mock in the next three weeks is favoured', function () { var p = fresh(), c = deck(30, 'maths').concat(deck(30, 'history')); overdue(p, c, 3, D); p.milestones.push({ id: 'm', label: 'Mock', date: '2027-10-20', estimate: false, subject: 'history', kind: 'mock' }); var h = PL.dayQueue(p, c, D).list.filter(function (x) { return x.subject === 'history'; }).length; return h === 20 || String(h) + ' of 20'; });
+  test('New cards are not crowded out by reviews', function () { var p = fresh(), c = deck(60, 'maths'); overdue(p, c.slice(0, 50), 2, '2027-10-01'); return PL.dayQueue(p, c, D).list.filter(function (x) { return !p.sched[x.id]; }).length === 5; });
+  test('Every subject gets a turn', function () { var p = fresh(), c = deck(30, 'maths').concat(deck(30, 'rs'), deck(30, 'history')); var n = {}; PL.dayQueue(p, c, D).list.forEach(function (x) { n[x.subject] = (n[x.subject] || 0) + 1; }); return n.maths >= 6 && n.rs >= 6 && n.history >= 6; });
+
+  /* ------------------------------------------------------------------ */
+  group('Saved data moves to the new version once, and only once');
+  function legacy() { var p = richProgress(); delete p.schemaVersion; p.options.science = 'triple'; p.milestones[0].date = '2027-02-28'; p.awarded = { 'card:maths-c1:2027-01-04': '2027-01-04' }; return copy(p); }
+  test('A save from the old version gets Combined Science and the corrected deadline estimate', function () { var q = G.cleanProgress(legacy()); return q.schemaVersion === G.CURRENT_SCHEMA && q.options.science === 'combined' && q.milestones[0].date === '2027-02-09' && q.totals.cards === 1; });
+  test('A save marked version 1 is treated in the same way', function () { var p = legacy(); p.schemaVersion = 1; return G.cleanProgress(p).options.science === 'combined'; });
+  test('A save on the current version keeps Triple Science and its own dates', function () { var p = fresh(); p.options.science = 'triple'; p.milestones[0].date = '2027-02-28'; var q = G.cleanProgress(copy(p)); return q.options.science === 'triple' && q.milestones[0].date === '2027-02-28'; });
+  test('Changes made after the move are never undone', function () { var q = G.cleanProgress(legacy()); q.options.science = 'triple'; q.milestones[0].date = '2027-03-05'; q = G.cleanProgress(copy(G.cleanProgress(copy(q)))); return q.options.science === 'triple' && q.milestones[0].date === '2027-03-05'; });
+  test('A date the family set is not moved, even in an old save', function () { var p = legacy(); p.milestones[0].date = '2027-02-26'; var r = G.cleanProgress(copy(p)).milestones[0].date === '2027-02-26'; p.milestones[0].date = '2027-02-28'; p.milestones[0].estimate = false; return r && G.cleanProgress(copy(p)).milestones[0].date === '2027-02-28'; });
+  test('A save from a later version keeps its number', function () { var p = fresh(); p.schemaVersion = 9; return G.cleanProgress(copy(p)).schemaVersion === 9; });
+  function textsAfter(change) { var p = fresh(); p.schemaVersion = 2; p.settings.texts = []; change(p); return G.cleanProgress(copy(p)).settings.texts.join(' '); }
+  test('The two likely set texts are on in a new save, and each one is a real unit', function () { var ids = LS['english-literature'].filter(function (u) { return u.optional; }).map(function (u) { return u.id; }); return fresh().settings.texts.join(' ') === 'text-carol text-macbeth' && G.FIRST_TEXTS.every(function (kind) { return kind.every(function (id) { return ids.indexOf(id) > -1; }); }); });
+  test('An older save with no set text on gets both', function () { return textsAfter(function () {}) === 'text-carol text-macbeth' && textsAfter(function (p) { delete p.settings.texts; }) === 'text-carol text-macbeth' && G.cleanProgress(legacy()).settings.texts.join(' ') === 'text-carol text-macbeth'; });
+  test('A novel or play the family already chose is kept, not doubled', function () { return textsAfter(function (p) { p.settings.texts = ['text-romeo']; }) === 'text-romeo text-carol' && textsAfter(function (p) { p.settings.texts = ['text-jekyll', 'text-macbeth', 'text-inspector']; }) === 'text-jekyll text-macbeth text-inspector'; });
+  test('A set text switched off stays off, after a reload and after a restore', function () { var p = fresh(); p.settings.texts = []; var m = G.memoryStorage(); G.createStore(m).saveProgress(p); var a = G.createStore(m).loadProgress(), b = G.parseBackup(G.makeBackup(a, G.freshPack(), D)).progress; return a.settings.texts.length === 0 && b.settings.texts.length === 0; });
+  test('XP, streak, ratings, cards, lessons, mistakes and settings all survive the move', function () {
+    var p = legacy(), q = G.cleanProgress(p);
+    return q.xp === 500 && G.streak(q, D) === 1 && q.rag['maths:t1'] === 'g' && q.sched['maths-c1'].box === 3 && q.sched['maths-c1'].due === D && q.lessons['maths-linear'] === D && q.errors.length === 1 && q.errors[0].fixed && q.settings.theme === 'ink';
+  });
+  test('Ratings carry over to the finer topics without losing the old ones', function () { var p = fresh(); p.rag = { 'maths:t1': 'a' }; MAP.carryRatings(p); return p.rag['maths:t1'] === 'a' && p.rag['maths:m-number'] === 'a'; });
+
+  /* ------------------------------------------------------------------ */
   group('Safe curriculum updates never wipe progress');
-  function richProgress() {
-    var p = fresh(); G.award(p, 'sprint', 500, D, 'maths'); p.rag = { 'maths:t1': 'g' }; p.sched = { 'maths-c1': { box: 3, due: D, last: D } };
-    p.errors = [{ id: 'e1', date: D, subject: 'maths', what: 'x', cause: 'Careless slip', rule: 'check', fixed: true }]; p.settings.theme = 'ink'; return p;
-  }
-  var sample = JSON.stringify({ type: 'gcse-quest-curriculum', formatVersion: 1, label: 'Test', xp: 0, rag: {}, subjects: [{ id: 'maths', board: 'Edexcel', specCode: '1MA1', xp: 0, topics: [{ id: 't1', name: 'Renamed' }, { id: 'new-1', name: 'New topic', tip: 'tip' }] }], changelog: ['test'] });
-  test('A good update is accepted and previewed before applying', function () { var v = G.validateUpdate(sample); var lines = G.previewUpdate(window.GQPack.subjects, G.freshPack(), v.update); return v.ok && lines.length >= 4; });
+  function curriculum(subject, more) { return Object.assign({ type: 'gcse-quest-curriculum', formatVersion: 1, label: 'Test', subjects: [Object.assign({ id: 'maths' }, subject)] }, more || {}); }
+  function refused(subject) { return !G.validateUpdate(curriculum(subject)).ok; }
+  var firstTopic = PK.subjects.maths.topics[0], sample = JSON.stringify({ type: 'gcse-quest-curriculum', formatVersion: 1, label: 'Test', xp: 0, rag: {}, subjects: [{ id: 'maths', board: 'Edexcel', specCode: '1MA1', xp: 0, topics: [{ id: firstTopic.id, name: 'Renamed' }, { id: 'new-1', name: 'New topic', tip: 'tip' }] }], changelog: ['test'] });
+  test('A good update is accepted and previewed before applying', function () { var v = G.validateUpdate(sample); var lines = G.previewUpdate(PK.subjects, G.freshPack(), v.update); return v.ok && lines.length >= 4; });
   test('Applying it leaves XP, streak, RAG, cards, errors and theme identical', function () {
     var s = G.createStore(G.memoryStorage()), p = richProgress(); s.saveProgress(p); s.savePack(G.freshPack());
     var before = JSON.stringify(s.loadProgress());
@@ -90,51 +196,243 @@ ul{padding:0}
   });
   test('Topics are renamed and added, none are deleted', function () {
     var k = G.applyUpdate(G.freshPack(), G.validateUpdate(sample).update, D);
-    var m = G.mergeSubject(window.GQPack.subjects.maths, k.subjects.maths);
-    return m.topics.length === 7 && m.topics[0].name === 'Renamed' && m.topics[0].tip.length > 0 && m.board === 'Edexcel' && k.changelog.length === 1;
+    var m = G.mergeSubject(PK.subjects.maths, k.subjects.maths);
+    return m.topics.length === PK.subjects.maths.topics.length + 1 && m.topics[0].name === 'Renamed' && m.topics[0].tip.length > 0 && m.board === 'Edexcel' && k.changelog.length === 1;
   });
+  test('Board, course code and tier can change, for Foundation, Higher or both', function () { return [['foundation', 'Foundation'], ['higher', 'Higher'], ['both', 'Both']].every(function (t) { var k = G.applyUpdate(G.freshPack(), G.validateUpdate(curriculum({ board: 'OCR', specCode: 'J560', tier: t[0] })).update, D); var m = G.mergeSubject(PK.subjects.maths, k.subjects.maths); return m.tier === t[1] && m.board === 'OCR' && m.specCode === 'J560'; }); });
+  test('An archived topic is hidden, and its rating stays', function () { var p = richProgress(), k = G.applyUpdate(G.freshPack(), G.validateUpdate(curriculum({ topics: [{ id: firstTopic.id, archived: true }] })).update, D); var m = G.mergeSubject(PK.subjects.maths, k.subjects.maths); return m.topics[0].retired === true && m.topics[0].name === firstTopic.name && p.rag['maths:t1'] === 'g'; });
+  test('A unit can be switched off, for example when school picks another History study', function () { var k = G.applyUpdate(G.freshPack(), G.validateUpdate({ type: 'gcse-quest-curriculum', formatVersion: 1, subjects: [{ id: 'history', archivedUnits: ['some-unit'] }] }).update, D); return G.mergeSubject(PK.subjects.history, k.subjects.history).archivedUnits.join() === 'some-unit'; });
+  test('A question can be archived', function () { var k = G.applyUpdate(G.freshPack(), G.validateUpdate(curriculum({ questions: [{ id: 'q1', q: 'x', options: ['a', 'b'], answer: 0, archived: true }] })).update, D); return k.subjects.maths.questions[0].archived === true; });
+  test('Exam arrangement notes carry a link and the date they were checked', function () { var k = G.applyUpdate(G.freshPack(), G.validateUpdate(curriculum({ lastChecked: '2028-09-01', notes: [{ text: 'Formula sheet given.', url: 'https://www.gov.uk/', checked: '2028-09-01' }, 'Plain note'] })).update, D), m = G.mergeSubject(PK.subjects.maths, k.subjects.maths); return m.notes[0].checked === '2028-09-01' && m.notes[0].url === 'https://www.gov.uk/' && m.lastChecked === '2028-09-01' && m.notes[1] === 'Plain note' || JSON.stringify(m.notes); });
+  test('Lessons inside an update become a study pack', function () { var v = G.validateUpdate({ type: 'gcse-quest-curriculum', formatVersion: 1, label: 'September', subjects: [{ id: 'maths', cards: [{ front: 'a', back: 'b' }] }] }); return v.ok && v.pack && v.pack.subjects[0].cards.length === 1; });
   test('Invalid JSON is rejected', function () { return !G.validateUpdate('{oops').ok; });
-  test('A wrong file type is rejected', function () { return !G.validateUpdate('{"type":"other"}').ok; });
-  test('A broken question is rejected', function () { return !G.validateUpdate({ type: 'gcse-quest-curriculum', formatVersion: 1, subjects: [{ id: 'maths', questions: [{ id: 'q', q: 'x', options: ['a', 'b'], answer: 5 }] }] }).ok; });
-  test('Unsafe subject ids are rejected', function () { return !G.validateUpdate('{"type":"gcse-quest-curriculum","formatVersion":1,"subjects":[{"id":"__proto__"}]}').ok; });
+  test('A wrong file type or format number is rejected', function () { return !G.validateUpdate('{"type":"other"}').ok && !G.validateUpdate({ type: 'gcse-quest-curriculum', formatVersion: 2, subjects: [{ id: 'maths' }] }).ok && !G.validateUpdate('null').ok && !G.validateUpdate('[]').ok; });
+  test('A question with a wrong answer number, or fewer than 2 options, is rejected', function () { return refused({ questions: [{ id: 'q', q: 'x', options: ['a', 'b'], answer: 5 }] }) && refused({ questions: [{ id: 'q', q: 'x', options: ['a'], answer: 0 }] }) && refused({ questions: [{ id: 'q', q: 'x', options: [], answer: 0 }] }); });
+  test('Unsafe ids are rejected everywhere', function () {
+    return ['__proto__', 'constructor', 'prototype'].every(function (bad) {
+      return !G.validateUpdate('{"type":"gcse-quest-curriculum","formatVersion":1,"subjects":[{"id":"' + bad + '"}]}').ok && refused({ topics: [{ id: bad, name: 'x' }] }) && refused({ questions: [{ id: bad, q: 'x', options: ['a', 'b'], answer: 0 }] }) && refused({ archivedUnits: [bad] });
+    }) && ({}).polluted === undefined;
+  });
+  test('Unsafe keys inside a save are dropped', function () { var q = G.cleanProgress(JSON.parse('{"xp":5,"rag":{"__proto__":"g","constructor":"g","prototype":"r","maths:t1":"g"},"sched":{"__proto__":{"box":3,"due":"2027-10-10"}},"settings":{}}')); return Object.keys(q.rag).join() === 'maths:t1' && Object.keys(q.sched).length === 0 && ({}).g === undefined; });
+  test('The same id used twice is rejected', function () { return refused({ topics: [{ id: 'a', name: 'x' }, { id: 'a', name: 'y' }] }) && refused({ questions: [{ id: 'q', q: 'x', options: ['a', 'b'], answer: 0 }, { id: 'q', q: 'y', options: ['a', 'b'], answer: 0 }] }); });
+  test('Only https links are accepted', function () { return ['javascript:alert(1)', 'data:text/html,x', 'http://example.com', 'JAVASCRIPT:alert(1)', ' https://example.com', 'https://a b.com', '//example.com'].every(function (u) { return refused({ links: [{ label: 'x', url: u }] }) && refused({ notes: [{ text: 'x', url: u }] }); }) && G.validateUpdate(curriculum({ links: [{ label: 'x', url: 'https://example.com/' }] })).ok; });
+  test('A file over 2 MB is rejected, and a smaller one with the same content is not', function () {
+    var big = new Array(2000100).join('x');
+    function update(pad) { return G.validateUpdate(JSON.stringify(Object.assign(curriculum({}), { pad: pad }))); }
+    function pack(pad) { return G.readPack(JSON.stringify({ type: 'gcse-quest-pack', id: 'p', title: 'P', pad: pad, subjects: [{ id: 'rs', cards: [{ front: 'a', back: 'b' }] }] })); }
+    return update('x').ok && pack('x').ok && /2 MB/.test(update(big).errors) && /2 MB/.test(pack(big).errors);
+  });
 
+  /* ------------------------------------------------------------------ */
   group('Backup and restore');
-  test('A backup restores to the same progress', function () { var p = richProgress(); var r = G.parseBackup(G.makeBackup(p, G.freshPack(), D)); return r.ok && r.progress.xp === p.xp && r.progress.rag['maths:t1'] === 'g' && r.progress.errors.length === 1 && r.progress.sched['maths-c1'].box === 3 && r.progress.settings.theme === 'ink'; });
-  test('A damaged file is rejected', function () { return !G.parseBackup('{"type":"gcse-quest-backup","formatVersion":1,"progress":{}}').ok && !G.parseBackup('nonsense').ok; });
+  function through(p) { return G.parseBackup(G.makeBackup(p, G.freshPack(), D)); }
+  test('A backup restores to the same progress', function () { var p = richProgress(), r = through(p); return r.ok && r.progress.xp === p.xp && r.progress.rag['maths:t1'] === 'g' && r.progress.errors.length === 1 && r.progress.sched['maths-c1'].box === 3 && r.progress.settings.theme === 'ink'; });
+  test('Finished lessons are kept in a backup', function () { var r = through(richProgress()); return r.ok && r.progress.lessons['maths-linear'] === D; });
+  test('Every kind of record survives a backup unchanged', function () {
+    var p = richProgress();
+    p.nea = { 'art-design': { aos: { AO1: 'ready', AO2: 'doing', AO3: 'todo', AO4: 'todo' }, notes: [{ id: 'n1', kind: 'artist', date: D, text: 'Notes on an artist', done: true }] } };
+    p.mocks = [{ id: 'm1', subject: 'maths', date: D, grade: 6, target: 7, max: 80, raw: 52, paper: 'Paper 1', board: 'AQA', boundary: 'School: 6 from 50', tier: 'Higher', losers: ['Surds', 'Units'] }];
+    p.edits = { 'maths-linear-c1': { kind: 'card', verification: 'teacher-checked', date: D, back: 'My wording' } };
+    p.pauseRanges = [{ id: 'b1', from: '2027-10-23', to: '2027-10-31', label: 'Half term' }];
+    p.attempts = [{ id: 'x1', date: D, max: 4, mark: 3, text: 'My answer' }]; p.drafts = { x2: { text: 'Half an answer', date: D } };
+    p.quiz = { 'maths-linear': { right: 2, total: 3, date: D } }; p.focus = { 'maths:m-lines': D }; p.weeks = { '2027-05-03': { xp: 90, days: 3, n: { cards: 40 } } }; p.week = { start: '2027-10-04', lessons: ['maths-linear'] };
+    p.customCards = [{ id: 'c1', subject: 'maths', front: 'f', back: 'b' }]; p.customQuestions = [{ id: 'q1', subject: 'maths', q: 'q', options: ['a', 'b'], answer: 1, why: 'w' }];
+    p.customPacks = [Object.assign(G.readPack('pack: Mine\nsubject: history\nC Who? | Her').pack, { on: false, added: D })];
+    p.blurts = [{ date: D, subject: 'maths', text: 'All I know' }]; p.lastBackup = D; p.backupSnooze = '2027-10-12'; p.extra = { date: D, n: 10 }; p.totals = { cards: 12 };
+    p.settings = Object.assign(p.settings, { stage: 'y10', stageAsked: '2027', accent: 'sage', dailyReviewCap: 30, weeklyLessons: 8, hideOptions: true, optionsAsked: true, showAllExam: true, showTimer: true, errorsInMix: false, texts: ['text-macbeth'], calm: true, phase: 'training' });
+    p.milestones.push({ id: 'mx', label: 'Maths Paper 1', date: '2029-05-17', estimate: false, paper: 'maths-1', subject: 'maths' }, { id: 'my', label: 'Portfolio', date: '2028-11-01', estimate: true, subject: 'art-design', kind: 'nea' });
+    p.options = { ratings: { history: { enjoy: 4, strength: 3, comfort: 5, bridge: 2 } }, shortlist: ['history'], science: 'triple', custom: [{ id: 'custom-latin', name: 'Latin' }], notes: 'Ask about clubs' };
+    var q = through(p).progress, bad = Object.keys(p).filter(function (k) { return JSON.stringify(q[k]) !== JSON.stringify(p[k]) && !same(q[k], p[k]); });
+    return none(bad);
+  });
+  function same(a, b) {
+    if (a === b) return true;
+    if (!a || !b || typeof a !== 'object' || typeof b !== 'object') return false;
+    var ka = Object.keys(a), kb = Object.keys(b);
+    return ka.length === kb.length && ka.every(function (k) { return same(a[k], b[k]); });
+  }
+  test('A backup from the first version, without any newer fields, still loads', function () {
+    var p = legacy();
+    ['schemaVersion', 'lastBackup', 'backupSnooze', 'pauseRanges', 'nea', 'edits', 'customPacks', 'mocks', 'lessons', 'quiz', 'drafts', 'attempts', 'focus', 'week', 'weeks', 'totals', 'extra', 'run'].forEach(function (k) { delete p[k]; });
+    p.settings = { theme: 'ink', calm: false };
+    var r = through(p), q = r.progress;
+    return r.ok && q.xp === 500 && q.settings.theme === 'ink' && q.settings.stage === 'y9' && q.settings.dailyReviewCap === 20 && q.lastBackup === '' && q.pauseRanges.length === 0 && q.mocks.length === 0 && q.customPacks.length === 0 && Object.keys(q.nea).length === 0 && Object.keys(q.edits).length === 0 && Object.keys(q.lessons).length === 0 && q.rag['maths:t1'] === 'g';
+  });
+  function broken(change) { var p = copy(richProgress()); change(p); return through(p); }
+  test('Impossible values are made safe or refused, never crash', function () {
+    var a = broken(function (p) { p.xp = -10; }), b = broken(function (p) { p.xp = NaN; }), c = broken(function (p) { p.activeDays = 'bad'; }), d = broken(function (p) { p.settings.stage = 'y99'; });
+    var e = broken(function (p) { p.sched = { a: { box: 99, due: D }, b: { box: 'x', due: 'never' }, c: null }; p.rag = { a: 'purple' }; p.errors = 'none'; p.mocks = [{ id: 'm', date: D, grade: 44 }]; p.pauseRanges = [{ from: 'x' }]; p.edits = []; p.nea = { art: 7 }; p.customPacks = [{ a: 1 }, null]; p.settings.dailyReviewCap = 'lots'; p.settings.accent = 'neon'; p.milestones = [{ id: 'z', date: '2027-02-31' }]; });
+    return a.ok && a.progress.xp === 0 && !b.ok && !!b.error && !c.ok && d.ok && d.progress.settings.stage === 'y9' && e.ok && e.progress.sched.a.box === 8 && !e.progress.sched.b && !e.progress.rag.a && e.progress.errors.length === 0 && e.progress.mocks[0].grade === 9 && e.progress.pauseRanges.length === 0 && e.progress.customPacks.length === 0 && e.progress.settings.dailyReviewCap === 20 && e.progress.settings.accent === 'blue' && e.progress.milestones.length === 0;
+  });
+  test('Older progress without lessons still loads', function () { var p = fresh(); delete p.lessons; p.xp = 40; var q = G.cleanProgress(p); return q.xp === 40 && Object.keys(q.lessons).length === 0; });
+  test('A damaged file is rejected', function () { return !G.parseBackup('{"type":"gcse-quest-backup","formatVersion":1,"progress":{}}').ok && !G.parseBackup('nonsense').ok && !G.parseBackup('null').ok; });
   test('A curriculum file cannot be restored as a backup', function () { return !G.parseBackup(sample).ok; });
+  test('The backup reminder comes after 14 days, never on the demo, and can wait', function () { var p = fresh(); p.activeDays = ['2027-09-20']; var a = G.backupDue(p, D); p.lastBackup = '2027-10-01'; var b = G.backupDue(p, D), c = G.backupDue(p, '2027-10-15'); p.backupSnooze = '2027-10-18'; var d = G.backupDue(p, '2027-10-15'); p.backupSnooze = ''; p.demo = true; return a && !b && c && !d && !G.backupDue(p, '2027-12-01') && !G.backupDue(fresh(), D); });
+  test('A full device is reported, not ignored', function () { var full = G.memoryStorage(); full.setItem = function () { var e = new Error('full'); e.name = 'QuotaExceededError'; throw e; }; return G.createStore(full).saveProgress(fresh()) === false; });
+  test('An unreadable save is put to one side, not thrown away', function () { var m = G.memoryStorage(); m.setItem(G.KEYS.progress, '{"xp":12'); var s = G.createStore(m); return s.isDamaged() && s.setAsideDamaged() && s.damagedText() === '{"xp":12'; });
+  test('A daily safety copy is kept and never replaced by an emptier one', function () { var s = G.createStore(G.memoryStorage()), p = richProgress(); var a = s.saveDailyCopy(p, G.freshPack(), D), b = s.saveDailyCopy(fresh(), G.freshPack(), '2027-10-11'); return a && !b && s.loadSafetyCopy().progress.xp === 500; });
+  test('Old daily records shrink to weekly totals without losing XP or days', function () { var p = fresh(); for (var i = 0; i < 200; i++) G.award(p, 'cards', 2, G.addDays('2027-03-01', i), 'maths'); var xp = p.xp, days = p.activeDays.length; G.compact(p, '2027-09-16'); var kept = Object.keys(p.weeks).reduce(function (a, w) { return a + p.weeks[w].xp; }, 0) + p.events.reduce(function (a, e) { return a + e.xp; }, 0); return p.xp === xp && p.activeDays.length === days && kept === xp && p.events.length < 90; });
 
+  /* ------------------------------------------------------------------ */
   group('Boss Chapter scoring');
-  var qs = window.GQPack.subjects.maths.questions.slice(0, 5);
+  var qs = PK.subjects.maths.questions.slice(0, 5);
   var right = qs.map(function (q) { return q.answer; });
   test('5 out of 5 scores 100% and earns the star', function () { var r = G.scoreMatch(qs, right); return r.pct === 100 && r.star; });
   test('4 out of 5 is exactly 80% and earns the star', function () { var a = right.slice(); a[0] = (a[0] + 1) % 4; var r = G.scoreMatch(qs, a); return r.pct === 80 && r.star && r.missed.length === 1; });
   test('3 out of 5 does not earn the star', function () { var a = right.slice(); a[0] = (a[0] + 1) % 4; a[1] = (a[1] + 1) % 4; return !G.scoreMatch(qs, a).star; });
   test('Fewer than 5 questions cannot earn the star', function () { return !G.scoreMatch(qs.slice(0, 4), right.slice(0, 4)).star; });
-  test('Every starter question is complete with a valid answer', function () { return Object.keys(window.GQPack.subjects).every(function (k) { return window.GQPack.subjects[k].questions.every(function (q) { return G.cleanQuestion(q) !== null; }); }); });
+  test('Every starter question is complete with a valid answer', function () { return Object.keys(PK.subjects).every(function (k) { return PK.subjects[k].questions.every(function (q) { return G.cleanQuestion(q) !== null; }); }); });
 
-  group('Theme and Calm Mode persistence');
+  group('Theme and Calm Mode');
   test('Night Ink and Calm Mode survive a reload', function () { var mem = G.memoryStorage(), p = fresh(); p.settings.theme = 'ink'; p.settings.calm = true; G.createStore(mem).saveProgress(p); var q = G.createStore(mem).loadProgress(); return q.settings.theme === 'ink' && q.settings.calm === true; });
   test('Changing theme leaves XP and RAG untouched', function () { var p = richProgress(), x = p.xp, r = JSON.stringify(p.rag); p.settings.theme = 'paper'; p.settings.calm = true; var mem = G.memoryStorage(); G.createStore(mem).saveProgress(p); var q = G.createStore(mem).loadProgress(); return q.xp === x && JSON.stringify(q.rag) === r; });
+  test('Colours are saved on their own, so the page opens in the right ones', function () { var m = G.memoryStorage(); G.createStore(m).saveLook({ theme: 'ink', calm: true, accent: 'plum' }); return m.getItem(G.KEYS.look) === '{"theme":"ink","calm":true,"accent":"plum"}'; });
 
-  group('Lessons');
-  var lessons = window.GQLessons.maths.reduce(function (a, u) { return a.concat(u.lessons); }, []);
-  test('Every lesson has points, an example, flashcards and 3 valid questions', function () { return lessons.length >= 25 && lessons.every(function (l) { return l.points.length >= 3 && l.example.steps.length >= 2 && l.cards.length >= 3 && l.questions.length === 3 && l.questions.every(function (q) { return G.cleanQuestion(q) !== null && new Set(q.options).size === q.options.length; }); }); });
-  test('Lesson, card and question ids are all different', function () { var ids = []; lessons.forEach(function (l) { ids.push(l.id); l.cards.concat(l.questions).forEach(function (x) { ids.push(x.id); }); }); return new Set(ids).size === ids.length; });
-  test('All six core courses are complete with unique ids', function () { var ids = [], ok = ['maths', 'history', 'rs', 'combined-science', 'english-language', 'english-literature'].every(function (s) { return window.GQLessons[s].every(function (u) { return u.lessons.every(function (l) { ids.push(l.id); l.cards.concat(l.questions).forEach(function (x) { ids.push(x.id); }); return l.points.length >= 3 && !!l.example.q && l.example.steps.length >= 2 && l.cards.length >= 3 && l.cards.every(function (c) { return c.front && c.back; }) && l.questions.length === 3 && l.questions.every(function (q) { return G.cleanQuestion(q) !== null && new Set(q.options).size === q.options.length && !!q.why; }); }); }); }); return ok && new Set(ids).size === ids.length; });
-  test('Finished lessons are kept in a backup', function () { var p = fresh(); p.lessons['maths-linear'] = D; var r = G.parseBackup(G.makeBackup(p, G.freshPack(), D)); return r.ok && r.progress.lessons['maths-linear'] === D; });
-  test('Older progress without lessons still loads', function () { var p = fresh(); delete p.lessons; p.xp = 40; var q = G.cleanProgress(p); return q.xp === 40 && Object.keys(q.lessons).length === 0; });
+  /* ------------------------------------------------------------------ */
+  group('Lessons and subjects');
+  test('Every script loads without an error', function () { return none(window.loadErrors); });
+  CORE.forEach(function (s) {
+    test(s + ' has all its units and lessons', function () { var units = LS[s] || [], n = lessonsOf(s).length, want = PK.builtIn[s]; return units.length >= 5 && units.every(function (u) { return u.lessons.length > 0; }) && want >= 30 && n >= want || units.length + ' units and ' + n + ' lessons, but ' + want + ' lessons were expected'; });
+  });
+  test('Every lesson has points, an example, flashcards and 3 valid questions', function () {
+    return none(flat(CORE, function (s) { return lessonsOf(s).filter(function (l) { return !(l.points.length >= 3 && !!l.example.q && l.example.steps.length >= 2 && l.cards.length >= 3 && l.cards.every(function (c) { return c.front && c.back; }) && l.questions.length === 3 && l.questions.every(function (q) { return G.cleanQuestion(q) !== null && new Set(q.options).size === q.options.length && !!q.why; })); }).map(function (l) { return l.id; }); }));
+  });
+  test('No two items share an id, across lessons, starter packs, topics and exam questions', function () {
+    var seen = new Set(), bad = [];
+    function add(id) { if (typeof id !== 'string' || !id || id.length > 60) bad.push('bad id ' + id); if (seen.has(id)) bad.push(id); seen.add(id); }
+    Object.keys(LS).forEach(function (s) { lessonsOf(s).forEach(function (l) { add(l.id); l.cards.concat(l.questions).forEach(function (x) { add(x.id); }); }); });
+    Object.keys(PK.subjects).forEach(function (s) { var x = PK.subjects[s]; x.topics.forEach(function (t) { add(s + ':' + t.id); }); MAP.topics(s).forEach(function (t) { if (!x.topics.some(function (y) { return y.id === t.id; })) add(s + ':' + t.id); }); x.cards.concat(x.questions).forEach(function (y) { add(y.id); }); });
+    EXAM.forEach(function (x) { add(x.id); });
+    return seen.size > 3000 ? none(bad) : 'only ' + seen.size + ' ids found';
+  });
+  test('Every subject on the active pathway is here', function () { return none((PK.activePathway || CORE).filter(function (i) { return !PK.subjects[i]; })); });
+  test('The starter flashcards for each core subject are still here', function () { return none(CORE.filter(function (s) { return !PK.subjects[s].cards.length && !lessonsOf(s).length; })); });
+  test('Every topic has a year, and every lesson has a topic', function () {
+    return none(flat(CORE, function (s) { return MAP.topics(s).filter(function (t) { return PL.WHEN.indexOf(t.when) === -1; }).map(function (t) { return t.id; }).concat(lessonsOf(s).filter(function (l) { return !l.topic || !MAP.find(l.topic); }).map(function (l) { return l.id; })); }));
+  });
+  test('Lessons in one course are never repeated in another', function () { var t = {}, bad = []; CORE.forEach(function (s) { lessonsOf(s).forEach(function (l) { var k = s + l.title; if (t[k]) bad.push(l.title); t[k] = 1; }); }); return none(bad); });
+  test('Every drawing named in a lesson exists and has a description', function () {
+    var names = flat(Object.keys(MAP.extras), function (k) { return (MAP.extras[k].diagrams || []).map(function (d) { return d.id; }); }).concat(flat(CORE, function (s) { return flat(lessonsOf(s), function (l) { return (l.diagrams || []).map(function (d) { return d.id; }); }); }), EXAM.filter(function (x) { return x.diagram; }).map(function (x) { return x.diagram; }));
+    return names.length > 40 ? none(names.filter(function (n) { return !window.GQDiagrams[n]; })) : 'only ' + names.length + ' drawings';
+  });
+  test('Every link uses https', function () {
+    var bad = [];
+    (function walk(x) { if (typeof x === 'string') { if (/^(https?:|javascript:|data:|\/\/)/i.test(x) && !G.isHttps(x)) bad.push(x); } else if (x && typeof x === 'object') Object.keys(x).forEach(function (k) { walk(x[k]); }); })([window.GQExplore, PK.LINKS, PK.subjects, PAPERS.list, CORE.map(function (s) { return MAP.topics(s); }), Object.keys(MAP.extras).map(function (k) { return MAP.extras[k]; })]);
+    return none(bad);
+  });
 
-  group('New practice tools');
-  test('Every calculation question checks its own answer and has steps', function () { return ['maths', 'combined-science'].every(function (s) { return window.GQGym[s].every(function (k) { for (var i = 0; i < 200; i++) { var q = k[2](); if (!window.GQGym.check(q, String(q.a)) || window.GQGym.check(q, '') || !q.steps.length || /NaN|undefined/.test(q.q + q.a + q.steps.join(' '))) return false; } return true; }); }); });
-  test('Exam questions have marks and enough marking points', function () { return window.GQExam.length >= 20 && window.GQExam.every(function (x) { return x.marks > 0 && x.points.length >= 3 && !!window.GQPack.subjects[x.subject]; }); });
-  test('Removed subjects are gone and the pathway subjects remain', function () { var s = window.GQPack.subjects; return ['geography', 'food', 'dt-graphics', 'drama', 'music', 'pe', 'german', 'media-film', 'biology', 'chemistry', 'physics'].every(function (i) { return !s[i]; }) && ['maths', 'combined-science', 'history', 'rs', 'photography', 'art-design'].every(function (i) { return !!s[i]; }) && s['combined-science'].cards.length === 9; });
-  test('Older progress moves to Combined Science and the earlier deadline estimate', function () { var p = fresh(); p.options.science = 'triple'; p.milestones[0].date = '2027-02-28'; var q = G.cleanProgress(p); return q.options.science === 'combined' && q.milestones[0].date === '2027-02-09'; });
-  test('Higher ranks sit above Elite', function () { return G.rankFor(22000).name === 'Master' && G.rankFor(60000).name === 'Mythic'; });
+  /* ------------------------------------------------------------------ */
+  group('Skills Gym');
+  test('Every calculation question checks its own answer, has steps and refuses wrong or empty answers', function () {
+    return none(flat(['maths', 'combined-science'], function (s) {
+      return GYM[s].filter(function (k) {
+        for (var i = 0; i < 200; i++) {
+          var q = k[2](), wrong = typeof q.a === 'number' ? String(q.a + 999) : 'wrong';
+          if (!GYM.check(q, String(q.a)) || !q.q || !q.steps.length || /NaN|undefined|Infinity/.test(q.q + q.a + q.steps.join(' '))) return true;
+          if (GYM.check(q, '') || GYM.check(q, '   ') || GYM.check(q, 'wrong') || GYM.check(q, wrong)) return true;
+        }
+        return false;
+      }).map(function (k) { return k[0]; });
+    }));
+  });
+  test('Each skill has its own id and a name', function () { return ['maths', 'combined-science'].every(function (s) { var ids = GYM[s].map(function (k) { return k[0]; }); return ids.length >= 13 && new Set(ids).size === ids.length && GYM[s].every(function (k) { return !!k[1]; }); }); });
+  test('Rounding is accepted evenly and near misses are not', function () {
+    var whole = { a: 12, steps: ['x'] }, dec = { a: 0.333, steps: ['x'] }, loose = { a: 9.8, tol: 0.05, steps: ['x'] };
+    return GYM.check(whole, '12') && GYM.check(whole, '12.0') && !GYM.check(whole, '12.5') && !GYM.check(whole, '11') && GYM.check(dec, '0.333') && GYM.check(dec, '0.3333') && !GYM.check(dec, '0.34') && GYM.check(loose, '9.84') && !GYM.check(loose, '9.9');
+  });
+  test('Units, commas, spaces and a true minus sign are forgiven', function () { return GYM.check({ a: 1200, steps: ['x'] }, ' 1,200 ') && GYM.check({ a: -4, steps: ['x'] }, '−4') && GYM.check({ a: 35, steps: ['x'] }, '35%') && GYM.check({ a: 45, steps: ['x'] }, '45°') && GYM.check({ a: 5, steps: ['x'] }, '£5') && !GYM.check({ a: 5, steps: ['x'] }, '5abc'); });
 
-  var s = document.getElementById('summary');
-  s.className = failed ? 'fail' : 'pass';
-  s.textContent = failed ? failed + ' of ' + total + ' checks FAILED' : 'All ' + total + ' checks passed';
-  document.title = s.textContent;
+  /* ------------------------------------------------------------------ */
+  group('Exam practice');
+  test('Exam questions have marks, points, a known topic and a known subject', function () {
+    return EXAM.length >= PK.builtIn.exam ? none(EXAM.filter(function (x) { return !(x.marks > 0 && x.points.length >= 1 && PK.subjects[x.subject] && x.topic && MAP.find(x.topic) && (!x.stage || G.STAGES.indexOf(x.stage) > -1) && (!x.scheme || window.GQSchemes[x.scheme])); }).map(function (x) { return x.id; })) : 'only ' + EXAM.length + ' of ' + PK.builtIn.exam;
+  });
+  test('Questions marked point by point have enough points for the marks', function () { return none(EXAM.filter(function (x) { return !x.scheme && x.points.length < Math.min(x.marks, 3); }).map(function (x) { return x.id; })); });
+  test('The first 21 exam questions are still here', function () { var ids = EXAM.map(function (x) { return x.id; }), bad = []; for (var i = 1; i <= 21; i++) if (ids.indexOf('x' + i) === -1) bad.push('x' + i); return none(bad); });
+  test('Every practice paper has questions, and no question belongs to a missing paper', function () { var have = {}; PAPERS.practice.forEach(function (p) { have[p.id] = 0; }); var bad = EXAM.filter(function (x) { return x.paper && have[x.paper] === undefined; }).map(function (x) { return x.id; }); EXAM.forEach(function (x) { if (x.paper && have[x.paper] !== undefined) have[x.paper]++; }); return none(bad.concat(Object.keys(have).filter(function (k) { return !have[k]; }))); });
+  function toolsFor(p, learned) { function el() { return null; } return window.GQTools({ P: function () { return p; }, learned: function () { return learned || []; }, h: el, btn: el, panel: el, today: function () { return D; } }); }
+  function set(stage, all) { var p = fresh(); p.settings.stage = stage; p.settings.showAllExam = !!all; return p; }
+  function topicIn(when) { return flat(CORE, function (s) { return MAP.topics(s).map(function (t) { return { s: s, t: t }; }); }).filter(function (x) { return x.t.when === when; })[0]; }
+  var early = topicIn('y9'), lateOne = topicIn('y11a');
+  function item(marks, topic, more) { return Object.assign({ id: 'z' + marks, subject: early.s, marks: marks, topic: topic, q: 'q', points: ['p'] }, more || {}); }
+  test('Without a tag, 1 to 3 marks is Year 9, 4 to 6 is Year 10 and 7 or more is Year 11', function () { var T = toolsFor(set('y9')); return [[1, 'y9'], [3, 'y9'], [4, 'y10'], [6, 'y10'], [7, 'y11'], [16, 'y11']].every(function (r) { return T.stageOf(item(r[0], early.t.id)) === r[1]; }) && T.stageOf(item(8, early.t.id, { stage: 'y9' })) === 'y9'; });
+  test('Year 9 sees short questions, Year 10 adds middle ones and Year 11 sees all', function () { var xs = [item(2, early.t.id), item(5, early.t.id), item(12, early.t.id)]; return toolsFor(set('y9')).shown(xs).length === 1 && toolsFor(set('y10')).shown(xs).length === 2 && toolsFor(set('y11')).shown(xs).length === 3; });
+  test('One switch shows every question in any year', function () { return toolsFor(set('y9', true)).shown([item(2, early.t.id), item(12, early.t.id)]).length === 2; });
+  test('A short question on a Year 11 topic waits, until a lesson on it is finished', function () { var x = [Object.assign(item(2, lateOne.t.id), { subject: lateOne.s })]; return toolsFor(set('y9')).shown(x).length === 0 && toolsFor(set('y11')).shown(x).length === 1 && toolsFor(set('y9'), [{ topic: lateOne.t.id }]).shown(x).length === 1; });
+  test('Year 9 has enough to do in every core subject', function () { return none(CORE.filter(function (s) { return toolsFor(set('y9')).shown(EXAM.filter(function (x) { return x.subject === s; })).length < 4; })); });
+
+  /* ------------------------------------------------------------------ */
+  group('Planner');
+  var courses = CORE.map(function (s) { return { id: s, lessons: lessonsOf(s).filter(function (l) { return true; }).map(function (l) { return { id: l.id, when: MAP.when(l) }; }) }; });
+  test('The week plan is steady: finishing a lesson does not change the list', function () { var p = fresh(), a = PL.weekPlan(p, courses, '2027-01-11'); p.week = { start: a.start, lessons: a.lessons }; p.lessons[a.lessons[0]] = '2027-01-11'; var b = PL.weekPlan(p, courses, '2027-01-13'); return a.lessons.length >= 1 && a.lessons.length <= p.settings.weeklyLessons && b.lessons.join() === a.lessons.join() && b.done === 1 && b.next !== a.lessons[0]; });
+  test('Year 9 lessons come before Year 11 lessons', function () { var order = PL.planOrder(courses), last = -1; return order.length > 300 && order.every(function (l) { var ok = l.group >= last; last = l.group; return ok; }); });
+  test('A week inside a planned break asks for no lessons', function () { var p = fresh(); p.pauseRanges = [{ id: 'b', from: '2027-01-11', to: '2027-01-17', label: '' }]; return PL.weekPlan(p, courses, '2027-01-11').lessons.length === 0; });
+  function row(key, n) { return { key: key, strength: { score: n, proof: 5, rag: '', label: n >= 70 ? 'Secure' : 'Needs work' } }; }
+  test('The weakest topics come up first, and a topic just practised waits', function () {
+    var p = fresh(), rows = [row('a', 20), row('c', 60), row('d', 50), row('e', 45), row('b', 90)], picked = {}, i;
+    p.focus = { b: D };
+    for (i = 0; i < 3; i++) picked[PL.weakest(p, rows, G.addDays(D, i)).key] = 1;
+    var first = Object.keys(picked).sort().join() === 'a,d,e'; picked = {}; p.focus.a = D;
+    for (i = 0; i < 3; i++) picked[PL.weakest(p, rows, G.addDays(D, i)).key] = 1;
+    return first && Object.keys(picked).sort().join() === 'c,d,e' || Object.keys(picked).join();
+  });
+  test('A secure topic comes back for a refresh after 30 days', function () { var p = fresh(); p.focus = { b: D }; return PL.weakest(p, [row('b', 90)], G.addDays(D, 10)) === null && PL.weakest(p, [row('b', 90)], G.addDays(D, 31)).key === 'b'; });
+  test('A Green rating with weak answers is questioned', function () { var l = lessonsOf('maths')[0], p = fresh(); p.lessons[l.id] = D; p.rag.k = 'g'; l.cards.forEach(function (c) { p.sched[c.id] = { box: 1, due: D, last: D }; }); p.quiz[l.id] = { right: 0, total: 3, date: D }; var r = PL.strength(p, { lessons: [l], exam: [] }, 'k'); return r.unsure && r.score < 50; });
+  test('The school year follows the Year 10 start date', function () { var p = fresh(); return PL.stageFor(p, '2027-07-01') === 'y9' && PL.stageFor(p, '2027-09-01') === 'y10' && PL.stageFor(p, '2028-09-02') === 'y11'; });
+  test('In Year 11 the paper with the nearest date is chosen, and a past one is not', function () { var p = fresh(), a = PAPERS.list[0], b = PAPERS.list[1]; p.milestones = [{ id: '1', label: 'x', date: '2029-05-20', paper: a.id }, { id: '2', label: 'y', date: '2029-05-10', paper: b.id }]; return PL.nextPaper(p, [a, b], '2029-05-08').paper.id === b.id && PL.nextPaper(p, [a, b], '2029-05-12').paper.id === a.id; });
+  test('Many countdowns can be kept, and they show in date order', function () { var p = fresh(); p.milestones.push({ id: 'n', label: 'Portfolio', date: '2028-02-01', kind: 'nea', subject: 'photography', estimate: false }); p = G.cleanProgress(copy(p)); var u = PL.upcoming(p, '2027-10-01'); return u[0].id === 'n' && u.length === 3 && PL.upcoming(p, '2030-01-01').length === 0; });
+
+  /* ------------------------------------------------------------------ */
+  group('Coursework, mock papers, mistakes and own wording');
+  function extrasFor(p, pack) { function el() { return null; } return window.GQExtras({ P: function () { return p; }, subject: function (i) { return G.mergeSubject(PK.subjects[i], pack && pack.subjects[i]); }, h: el, btn: el, panel: el, field: el, today: function () { return D; } }); }
+  test('Coursework notes and AO progress are cleaned, saved and restored', function () { var p = fresh(); p.nea = { photography: { aos: { AO1: 'ready', AO2: 'nonsense' }, notes: [{ id: 'a', kind: 'feedback', date: D, text: 'Try a slower shutter', done: false }, { id: 'b', text: '' }] } }; var n = through(p).progress.nea.photography; return n.aos.AO1 === 'ready' && n.aos.AO2 === 'todo' && n.aos.AO4 === 'todo' && n.notes.length === 1 && n.notes[0].kind === 'feedback'; });
+  test('Coursework is on for Art and Photography, and an update can switch it on elsewhere', function () { var X = extrasFor(fresh()), k = G.applyUpdate(G.freshPack(), G.validateUpdate(curriculum({ nea: true })).update, D); return X.hasNea('art-design') && X.hasNea('photography') && !X.hasNea('maths') && extrasFor(fresh(), k).hasNea('maths'); });
+  test('A paper can be logged with marks and no grade, and marks stay within the total', function () { var q = G.cleanProgress({ xp: 0, settings: {}, mocks: [{ id: 'a', subject: 'maths', date: D, grade: null, target: null, raw: 95, max: 80, losers: ['a', 'b', 'c', 'd'] }, { id: 'b', subject: 'maths', date: D, grade: 6, target: 7 }] }); return q.mocks[0].grade === null && q.mocks[0].raw === 80 && q.mocks[0].losers.length === 3 && q.mocks[1].grade === 6 && q.mocks[1].raw === undefined; });
+  test('The three most common causes of lost marks are counted', function () { var e = [['Careless slip', 3], ['Ran out of time', 5], ['Knowledge gap', 1], ['Missed command word', 2], ['Not yet sorted', 9]], all = flat(e, function (x) { var a = []; for (var i = 0; i < x[1]; i++) a.push({ cause: x[0] }); return a; }); var r = extrasFor(fresh()).topCauses(all); return r.map(function (x) { return x.cause + x.n; }).join() === 'Ran out of time5,Careless slip3,Missed command word2' && r.every(function (x) { return !!x.cure; }); });
+  test('Own wording is shown, the built-in wording is never changed, and reset brings it back', function () { var l = lessonsOf('maths')[0], card = l.cards[0], was = JSON.stringify(card), p = fresh(); p.edits[card.id] = { kind: 'card', back: 'Teacher wording', verification: 'teacher-checked', note: 'n', date: D }; var a = G.withEdits(p, card); delete p.edits[card.id]; return a.back === 'Teacher wording' && a.verification === 'teacher-checked' && a.front === card.front && JSON.stringify(card) === was && G.withEdits(p, card) === card; });
+  test('Own wording survives a curriculum update', function () { var p = richProgress(); p.edits = { 'maths-linear-c1': { kind: 'card', back: 'Mine', verification: 'draft', date: D } }; var s = G.createStore(G.memoryStorage()); s.saveProgress(p); s.savePack(G.applyUpdate(s.loadPack(), G.validateUpdate(sample).update, D)); return s.loadProgress().edits['maths-linear-c1'].back === 'Mine'; });
+
+  /* ------------------------------------------------------------------ */
+  group('Study packs');
+  var jsonPack = { type: 'gcse-quest-pack', formatVersion: 1, id: 'demo', title: 'Demo pack', subjects: [{ id: 'history', lessons: [{ title: 'One lesson', points: ['A point'], cards: [{ front: 'a', back: 'b' }], questions: [{ q: 'x', options: ['a', 'b'], answer: 1, why: 'w' }] }], cards: [{ front: 'c', back: 'd' }], exam: [{ q: 'Explain it.', marks: 4, points: ['p'], stage: 'y10', command: 'Explain', hint: 'h', bandNote: 'b' }] }] };
+  function packWith(change) { var k = copy(jsonPack); change(k); return G.readPack(JSON.stringify(k)); }
+  test('A JSON pack is read and counted', function () { var r = G.readPack(JSON.stringify(jsonPack)); return r.ok && r.counts.lessons === 1 && r.counts.cards === 2 && r.counts.questions === 1 && r.counts.exam === 1; });
+  test('A plain-text pack is read and counted', function () { var r = G.readPack('pack: Cold War cards\nsubject: history\n# Unit one\n= The start\n- First point\nE Why?\n> Because.\nC Who? | Truman\nQ When? | 1947 | 1950 | 1939 | 1963 | The year of the Truman Doctrine.\nX 4 | Explain one cause.\n- One point'); return r.ok && r.counts.lessons === 1 && r.counts.cards === 1 && r.counts.questions === 1 && r.counts.exam === 1 && r.pack.subjects[0].lessons[0].questions[0].options.length === 4 || r.errors.join(' '); });
+  test('A pack copied with its code fence still works', function () { return G.readPack('```json\n' + JSON.stringify(jsonPack) + '\n```').ok; });
+  test('Mistakes are named with their place', function () { var a = G.readPack('pack: X\nsubject: history\nC only one side'), b = packWith(function (k) { k.subjects[0].lessons[0].questions[0].answer = 7; }); return !a.ok && /Line 3/.test(a.errors[0]) && !b.ok && /lesson 1/.test(b.errors[0]) && /question 1/.test(b.errors[0]); });
+  test('Bad packs are refused', function () { return [function (k) { k.id = '__proto__'; }, function (k) { k.subjects[0].id = 'constructor'; }, function (k) { k.type = 'x'; }, function (k) { k.subjects = []; }, function (k) { k.subjects[0].cards.push({ front: 'a' }); }, function (k) { k.subjects[0].cards = [{ id: 'a', front: 'a', back: 'b' }, { id: 'a', front: 'c', back: 'd' }]; }, function (k) { k.subjects[0].exam[0].stage = 'y12'; }, function (k) { k.subjects[0].exam[0].marks = 0; }, function (k) { k.subjects[0].lessons[0].questions[0].options = ['same', 'same']; }].every(function (f) { return !packWith(f).ok; }); });
+  test('Pack items get their own ids, so they never clash with built-in ones', function () { var o = G.openPack(G.readPack(JSON.stringify(jsonPack)).pack)[0]; return [o.units[0].lessons[0].id, o.cards[0].id, o.exam[0].id, o.units[0].lessons[0].cards[0].id].every(function (i) { return i.indexOf('pk-demo-history-') === 0; }); });
+  test('Saving a pack and opening it again changes nothing, even with parts left out', function () { return [JSON.stringify(jsonPack), 'pack: P\nsubject: rs\n= L\n- Point\nC a | b\nX 2 | Say why.\n- p', JSON.stringify({ type: 'gcse-quest-pack', id: 'p', title: 'P', subjects: [{ id: 'rs', lessons: [{ title: 'L', points: ['p'], unit: '', topic: null, example: null, cards: [] }], exam: [{ q: 'q', marks: 1, points: ['p'], hint: '', command: null }] }] })].every(function (x) { var a = G.readPack(x), b = a.ok && G.checkPack(copy(a.pack)); return b && b.ok && JSON.stringify(a.pack) === JSON.stringify(b.pack); }); });
+  test('Packs are kept in a backup, on or off', function () { var p = fresh(); p.customPacks = [Object.assign(G.readPack(JSON.stringify(jsonPack)).pack, { on: false })]; var q = through(p).progress; return q.customPacks.length === 1 && q.customPacks[0].on === false && q.customPacks[0].subjects[0].exam[0].bandNote === 'b'; });
+
+  /* ------------------------------------------------------------------ */
+  group('Files on the website');
+  function finish() {
+    var s = document.getElementById('summary');
+    s.className = failed ? 'fail' : 'pass';
+    s.textContent = failed ? failed + ' of ' + total + ' checks FAILED' : 'All ' + total + ' checks passed' + (skipped ? ' (' + skipped + ' skipped)' : '');
+    document.title = s.textContent;
+  }
+  var webChecks = ['Every script on the page is saved for offline use and tested here', 'The page, the worker and the core file agree on the version', 'The app manifest is complete', 'Every file saved for offline use exists', 'Every link in the Explore list uses https'];
+  if (location.protocol !== 'http:' && location.protocol !== 'https:') {
+    webChecks.forEach(function (n) { skipped++; show('skip', '• SKIP: ', n, 'this needs a web address, not a file opened from a folder'); });
+    finish();
+    return;
+  }
+  function get(u) { return fetch(u, { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error(u + ' gave ' + r.status); return r.text(); }); }
+  function names(text, pattern) { var out = [], m; while ((m = pattern.exec(text))) out.push(m[1]); return out; }
+  Promise.all(['./index.html', './sw.js', './manifest.webmanifest', './js/explore.js'].map(get)).then(function (t) {
+    var page = names(t[0], /<script src="(js\/[^"]+)"/g), block = (t[1].match(/var FILES = \[[\s\S]*?\];/) || [''])[0], saved = names(block, /'\.\/([^']*)'/g);
+    var here = Array.prototype.map.call(document.querySelectorAll('script[src]'), function (s) { return s.getAttribute('src'); });
+    test(webChecks[0], function () {
+      if (page.length < 20) return 'only ' + page.length + ' scripts';
+      return none(page.filter(function (f) { return saved.indexOf(f) === -1 || (f !== 'js/app.js' && here.indexOf(f) === -1); }).concat(saved.concat(here).filter(function (f) { return /^js\//.test(f) && page.indexOf(f) === -1; }))) === true && page.filter(function (f) { return f !== 'js/app.js'; }).join() === here.join() || 'the lists differ';
+    });
+    test(webChecks[1], function () { var a = (t[0].match(/name="app-version" content="([^"]+)"/) || [])[1], b = (t[1].match(/VERSION = '([^']+)'/) || [])[1]; return a === G.VERSION && b === G.VERSION && /^gcse-quest-/.test(a) || [a, b, G.VERSION].join(', '); });
+    test(webChecks[2], function () { var m = JSON.parse(t[2]); return !!m.id && !!m.name && m.start_url === './index.html' && m.scope === './' && m.icons.length >= 2 && m.icons.every(function (i) { return i.src && i.sizes && ['any', 'maskable'].indexOf(i.purpose) > -1 && saved.indexOf(i.src) > -1; }) && m.icons.some(function (i) { return i.purpose === 'any'; }); });
+    test(webChecks[4], function () { var urls = names(t[3], /['"]([a-z]+:\/\/[^'"]+)['"]/gi); return urls.length > 10 ? none(urls.filter(function (u) { return !/^https:\/\//.test(u); })) : 'only ' + urls.length + ' links'; });
+    return Promise.all(saved.filter(Boolean).map(function (f) { return fetch('./' + f, { method: 'HEAD', cache: 'no-store' }).then(function (r) { return r.ok ? '' : f; }, function () { return f; }); }));
+  }).then(function (missing) { test(webChecks[3], function () { return none(missing.filter(Boolean)); }); finish(); }, function (e) { record('The website files could be read', false, e); finish(); });
 })();
 </script>
 </body>
